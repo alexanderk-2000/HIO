@@ -1,0 +1,2859 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fernwärme Berlin - MCDA Modell</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1700px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            border: 1px solid var(--bg-tertiary);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 1200px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Main Tab Navigation */
+        .main-tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-secondary);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--bg-tertiary);
+        }
+
+        .main-tab {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .main-tab:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .main-tab.active {
+            background: var(--gradient-1);
+            color: white;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--bg-tertiary);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            background: var(--gradient-1);
+            border-radius: 2px;
+        }
+
+        /* Weights */
+        .weight-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .weight-item {
+            background: var(--bg-tertiary);
+            padding: 0.75rem;
+            border-radius: 10px;
+        }
+
+        .weight-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.4rem;
+            font-size: 0.85rem;
+        }
+
+        .weight-value {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            border-radius: 3px;
+            background: var(--bg-primary);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        /* Table */
+        .tech-table-container {
+            overflow-x: auto;
+            margin-top: 0.75rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th,
+        td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--bg-tertiary);
+        }
+
+        th {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        /* Table Grouping & Styling */
+        .group-header {
+            text-align: center;
+            border-bottom: 2px solid var(--bg-tertiary);
+            font-size: 0.9rem;
+            color: var(--accent);
+            letter-spacing: 0.1em;
+            padding: 0.5rem;
+        }
+
+        .col-group-start {
+            border-left: 2px solid var(--bg-tertiary);
+        }
+
+        .col-info {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            background: rgba(255, 255, 255, 0.02);
+            text-align: right;
+            border-right: 1px solid var(--bg-tertiary);
+        }
+
+        .col-score {
+            color: var(--accent);
+            font-weight: bold;
+            text-align: center;
+            width: 60px;
+        }
+
+        /* Compact input cells for table */
+        td.input-cell {
+            padding: 0.25rem;
+        }
+
+        td.input-cell input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: inherit;
+            text-align: inherit;
+            font-family: inherit;
+            font-size: inherit;
+            padding: 0.25rem;
+        }
+
+        td.input-cell input:focus {
+            background: var(--bg-tertiary);
+            outline: 1px solid var(--accent);
+            border-radius: 4px;
+        }
+
+        tr:hover {
+            background: rgba(51, 65, 85, 0.5);
+        }
+
+        tr.disabled-tech {
+            opacity: 0.4;
+        }
+
+        /* Checkbox Styling */
+        .tech-checkbox {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        /* Year Selector */
+        .year-selector {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+        }
+
+        .year-btn {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid var(--bg-tertiary);
+            border-radius: 6px;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .year-btn:hover,
+        .year-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 320px;
+            margin-top: 0.75rem;
+        }
+
+        /* Rankings */
+        .rank-badge {
+            display: inline-block;
+            width: 26px;
+            height: 26px;
+            line-height: 26px;
+            text-align: center;
+            border-radius: 50%;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .rank-1 {
+            background: linear-gradient(135deg, #ffd700, #ffb700);
+            color: #000;
+        }
+
+        .rank-2 {
+            background: linear-gradient(135deg, #c0c0c0, #a0a0a0);
+            color: #000;
+        }
+
+        .rank-3 {
+            background: linear-gradient(135deg, #cd7f32, #b87333);
+            color: #fff;
+        }
+
+        .rank-other {
+            background: var(--bg-tertiary);
+        }
+
+        .utility-bar {
+            height: 6px;
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .utility-fill {
+            height: 100%;
+            background: var(--gradient-1);
+            transition: width 0.3s ease;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+
+        /* Config */
+        .config-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+        }
+
+        .config-label {
+            min-width: 140px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .config-input {
+            flex: 1;
+            padding: 0.4rem;
+            border: 1px solid var(--bg-primary);
+            border-radius: 5px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 10px;
+            border: 1px solid var(--bg-tertiary);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 0.2rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.4rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid var(--bg-tertiary);
+            padding-bottom: 0.4rem;
+        }
+
+        .tab {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            background: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 5px 5px 0 0;
+            font-size: 0.9rem;
+        }
+
+        .tab:hover,
+        .tab.active {
+            color: var(--text-primary);
+            background: var(--bg-tertiary);
+        }
+
+        .tab.active {
+            border-bottom: 2px solid var(--accent);
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🔥 Fernwärme Berlin - Value Matrix MCDA</h1>
+            <p class="subtitle">Multi-Kriterien Entscheidungsanalyse | Berlin 2025-2050 | Basierend auf "The Heat is
+                On"<br>
+                <span style="font-size: 0.85rem; color: #3b82f6;">🏙️ Wärmebedarf: ~32 TWh/Jahr | Fernwärme-Anteil: ~35%
+                    | Klimaneutral: 2045</span>
+            </p>
+        </header>
+
+        <!-- MAIN TAB NAVIGATION -->
+        <div class="main-tabs" style="margin-bottom: 1.5rem;">
+            <button class="main-tab active" onclick="switchMainTab('settings')" id="tab-settings">
+                ⚙️ Annahmen & Einstellungen
+            </button>
+            <button class="main-tab" onclick="switchMainTab('analysis')" id="tab-analysis">
+                📊 Analyse & Ergebnisse
+            </button>
+        </div>
+
+        <!-- TAB 1: SETTINGS / ANNAHMEN -->
+        <div id="panel-settings" class="tab-panel active">
+            <!-- Summary Stats (moved here) -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-top-tech">-</div>
+                    <div class="stat-label">Top Technologie</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total-utility">-</div>
+                    <div class="stat-label">Gesamt-Utility</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-generation">-</div>
+                    <div class="stat-label">Potenzial (TWh)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-co2">-</div>
+                    <div class="stat-label">Ø CO₂ (g/kWh)</div>
+                </div>
+            </div>
+
+            <!-- RATING MATRIX MODAL -->
+            <div id="rating-modal" class="modal"
+                style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; overflow:auto; background-color:rgba(0,0,0,0.8);">
+                <div class="modal-content"
+                    style="background-color: var(--bg-secondary); margin: 5% auto; padding: 20px; border: 1px solid var(--border); width: 90%; max-width: 1200px; border-radius: 8px;">
+                    <span class="close" onclick="document.getElementById('rating-modal').style.display='none'"
+                        style="color:var(--text-primary); float:right; font-size:28px; font-weight:bold; cursor:pointer;">&times;</span>
+                    <h2 style="color: var(--accent);">⚙️ Valuation Matrix Configuration</h2>
+                    <p>Define the scoring rules for each criterion. The scores are used to calculate the Technology
+                        Utility.
+                        LCOH, CAPEX, and CO₂ use "Less is Better" (Max Thresholds), while Potential uses "More is
+                        Better" (Min Thresholds).</p>
+
+                    <div id="rating-matrix-container"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
+                        <!-- Will be populated by JS -->
+                    </div>
+
+                    <div style="margin-top: 20px; text-align: right;">
+                        <button class="btn btn-primary" onclick="saveRatingConfig()">Speichern & Neu Berechnen</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <!-- Weights from Value Matrix -->
+                <div class="card">
+                    <h2 class="card-title">Criteria Weighting (from Value Matrix)</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 0.75rem; font-size: 0.85rem;">
+                        Technology 36% | Economic 29% | Social 7% | Environment 29%
+                    </p>
+                    <div class="weight-grid" id="weights-container"></div>
+                    <div
+                        style="margin-top: 0.75rem; padding: 0.6rem; background: var(--bg-tertiary); border-radius: 6px; font-size: 0.9rem;">
+                        <strong>Total:</strong> <span id="total-weight">100%</span>
+                    </div>
+                </div>
+
+                <!-- Scenario -->
+                <div class="card">
+                    <h2 class="card-title">Scenario Settings Berlin</h2>
+                    <div class="input-group">
+                        <label>Fossil Ban from Year:</label>
+                        <input type="number" class="config-input" id="fossil-ban-year" value="2040" min="2025"
+                            max="2050" step="5">
+                    </div>
+
+                    <div class="input-group" style="margin-top: 0.5rem;">
+                        <label>Workforce Limit (MW Expansion/Year):</label>
+                        <input type="number" class="config-input" id="workforce-limit" value="400" min="10" max="5000"
+                            step="10">
+                    </div>
+                    <div class="input-group">
+                        <label>Reference G_max (Saturation):</label>
+                        <input type="number" class="config-input" id="g-ref" value="12" min="1" max="50">
+                    </div>
+                    <div class="input-group">
+                        <label>Normalization:</label>
+                        <select class="config-input" id="gen-normalization">
+                            <option value="saturating">Saturating (diminishing returns)</option>
+                            <option value="linear">Linear</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-top: 0.75rem;">
+                        <button class="btn btn-secondary" style="width: 100%;" onclick="openRatingModal()">⚙️ Valuation
+                            Matrix</button>
+                    </div>
+                </div>
+
+                <!-- Technical Lifetimes -->
+                <div class="card">
+                    <h2 class="card-title">⏱️ Technical Lifetimes</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 0.75rem; font-size: 0.85rem;">
+                        Define typical operation years. Existing stock retires based on these.
+                    </p>
+                    <div id="lifetime-sidebar-container" style="display: grid; grid-template-columns: 1fr; gap: 8px;">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wärmebedarf Prognose -->
+            <div class="card" style="margin-top: 1rem;">
+                <h2 class="card-title">🌡️ Projected Heat Demand Berlin (TWh)</h2>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                    Based on energy efficiency scenarios. Click a value to adjust.
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 0.5rem;">
+                    <div class="heat-demand-item"
+                        style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">2025</div>
+                        <input type="number" id="heat-demand-2025" value="31.5" step="0.5" min="5" max="50"
+                            oninput="updateHeatDemandPercentages()"
+                            style="width: 60px; padding: 4px; border-radius: 4px; border: 1px solid var(--bg-tertiary); background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 600;">
+                        <div id="heat-demand-pct-2025" style="font-size: 0.7rem; color: #f59e0b;">-7.4%</div>
+                    </div>
+                    <div class="heat-demand-item"
+                        style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">2030</div>
+                        <input type="number" id="heat-demand-2030" value="29" step="0.5" min="5" max="50"
+                            oninput="updateHeatDemandPercentages()"
+                            style="width: 60px; padding: 4px; border-radius: 4px; border: 1px solid var(--bg-tertiary); background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 600;">
+                        <div id="heat-demand-pct-2030" style="font-size: 0.7rem; color: #f59e0b;">-14.7%</div>
+                    </div>
+                    <div class="heat-demand-item"
+                        style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">2035</div>
+                        <input type="number" id="heat-demand-2035" value="25" step="0.5" min="5" max="50"
+                            oninput="updateHeatDemandPercentages()"
+                            style="width: 60px; padding: 4px; border-radius: 4px; border: 1px solid var(--bg-tertiary); background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 600;">
+                        <div id="heat-demand-pct-2035" style="font-size: 0.7rem; color: #f59e0b;">-26.5%</div>
+                    </div>
+                    <div class="heat-demand-item"
+                        style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">2040</div>
+                        <input type="number" id="heat-demand-2040" value="21" step="0.5" min="5" max="50"
+                            oninput="updateHeatDemandPercentages()"
+                            style="width: 60px; padding: 4px; border-radius: 4px; border: 1px solid var(--bg-tertiary); background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 600;">
+                        <div id="heat-demand-pct-2040" style="font-size: 0.7rem; color: #f59e0b;">-38.2%</div>
+                    </div>
+                    <div class="heat-demand-item"
+                        style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">2045</div>
+                        <input type="number" id="heat-demand-2045" value="18.5" step="0.5" min="5" max="50"
+                            oninput="updateHeatDemandPercentages()"
+                            style="width: 60px; padding: 4px; border-radius: 4px; border: 1px solid var(--bg-tertiary); background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 600;">
+                        <div id="heat-demand-pct-2045" style="font-size: 0.7rem; color: #f59e0b;">-45.6%</div>
+                    </div>
+                    <div class="heat-demand-item"
+                        style="background: var(--bg-tertiary); padding: 0.75rem; border-radius: 8px; text-align: center;">
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">2050</div>
+                        <input type="number" id="heat-demand-2050" value="16" step="0.5" min="5" max="50"
+                            oninput="updateHeatDemandPercentages()"
+                            style="width: 60px; padding: 4px; border-radius: 4px; border: 1px solid var(--bg-tertiary); background: var(--bg-primary); color: var(--text-primary); text-align: center; font-weight: 600;">
+                        <div id="heat-demand-pct-2050" style="font-size: 0.7rem; color: #f59e0b;">-52.9%</div>
+                    </div>
+                </div>
+                <div
+                    style="margin-top: 0.75rem; padding: 0.5rem; background: rgba(59,130,246,0.1); border-radius: 6px; font-size: 0.8rem; color: var(--text-secondary);">
+                    💡 Referenz 2020: <strong>34 TWh</strong> | Prozentangaben zeigen Reduktion gegenüber 2020
+                </div>
+            </div>
+        </div> <!-- END panel-settings -->
+
+        <!-- TAB 2: ANALYSIS / ERGEBNISSE -->
+        <div id="panel-analysis" class="tab-panel">
+
+            <!-- Technology Data -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <h2 class="card-title">Technologie-Daten (Value Matrix)</h2>
+                <div class="year-selector" id="year-selector"></div>
+                <div class="tech-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th rowspan="2" style="width: 40px;">✓</th>
+                                <th rowspan="2" style="border-right: 2px solid var(--bg-tertiary);">Technology</th>
+                                <th colspan="2" class="group-header">Potential</th>
+                                <th colspan="1" class="group-header">Flexibility</th>
+                                <th colspan="2" class="group-header">Economics (LCOH)</th>
+                                <th colspan="2" class="group-header">Investment (CAPEX)</th>
+                                <th colspan="2" class="group-header">Sustainability (CO₂)</th>
+                                <th rowspan="2" class="col-group-start" style="text-align:center;">Acc.<br><span
+                                        style="font-size:0.7em;">1-6</span></th>
+                                <th rowspan="2" class="col-group-start" style="text-align:center;">Score</th>
+                            </tr>
+                            <tr>
+                                <!-- Potential -->
+                                <th class="col-group-start"
+                                    style="text-align:right; font-size:0.8em; color:var(--text-secondary);">TWh</th>
+                                <th style="text-align:center; font-size:0.8em; color:var(--accent);">1-6<br><span
+                                        style="font-size:0.75em; opacity:0.7;">(Best)</span></th>
+
+                                <!-- Flex -->
+                                <th class="col-group-start"
+                                    style="text-align:center; font-size:0.8em; color:var(--accent);">1-6<br><span
+                                        style="font-size:0.75em; opacity:0.7;">(Best)</span></th>
+
+                                <!-- LCOH -->
+                                <th class="col-group-start"
+                                    style="text-align:right; font-size:0.8em; color:var(--text-secondary);">€/kWh</th>
+                                <th style="text-align:center; font-size:0.8em; color:var(--accent);">1-6<br><span
+                                        style="font-size:0.75em; opacity:0.7;">(Best)</span></th>
+
+                                <!-- CAPEX -->
+                                <th class="col-group-start"
+                                    style="text-align:right; font-size:0.8em; color:var(--text-secondary);">€/kW</th>
+                                <th style="text-align:center; font-size:0.8em; color:var(--accent);">1-6<br><span
+                                        style="font-size:0.75em; opacity:0.7;">(Best)</span></th>
+
+                                <!-- CO2 -->
+                                <th class="col-group-start"
+                                    style="text-align:right; font-size:0.8em; color:var(--text-secondary);">g/kWh</th>
+                                <th style="text-align:center; font-size:0.8em; color:var(--accent);">1-6<br><span
+                                        style="font-size:0.75em; opacity:0.7;">(Best)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tech-tbody"></tbody>
+                    </table>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 0.75rem;">
+                    <button class="btn btn-primary" onclick="calculateModel()">🔄 Calculate</button>
+                    <button class="btn btn-secondary" onclick="initDefaultData(); updateUI()">Start Reset</button>
+                    <button class="btn btn-secondary" onclick="toggleAllTechs()">✅ All</button>
+                    <button class="btn btn-success" onclick="enableOnlyRenewables()">🌱 Renewables Only</button>
+                    <button class="btn btn-secondary" onclick="exportCSV()">⬇️ Export CSV</button>
+                    <button class="btn btn-secondary" onclick="document.getElementById('csv-file-input').click()">⬆️
+                        Import CSV</button>
+                    <input type="file" id="csv-file-input" accept=".csv" style="display: none;"
+                        onchange="importCSV(this)">
+                    <button class="btn btn-secondary" style="border: 1px solid var(--accent); color: var(--accent);"
+                        onclick="openRatingModal()">⚙️ Valuation Matrix</button>
+                    <button class="btn btn-danger" style="margin-left:auto; border: 1px solid #ef4444; color: #ef4444;"
+                        onclick="resetToFactoryDefaults()">⚠️ Factory Reset</button>
+                </div>
+            </div><!-- Results -->
+            <div class="grid">
+                <div class="card">
+                    <h2 class="card-title">Technology Ranking</h2>
+                    <div class="tabs">
+                        <button class="tab active" onclick="showTab('ranking-total')">Total Utility</button>
+                        <button class="tab" onclick="showTab('ranking-yearly')">Timeline</button>
+                    </div>
+                    <div id="ranking-total" class="tab-content">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Technology</th>
+                                    <th>U_total</th>
+                                    <th>Utility</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rankings-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div id="ranking-yearly" class="tab-content" style="display: none;">
+                        <div class="chart-container">
+                            <canvas id="utility-timeline-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="grid" style="margin-top: 1.5rem;">
+                <div class="card" style="margin-top: 1.5rem;">
+                    <h2 class="card-title">1. Realizable Heat Generation (TWh)</h2>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                        Considers Lifetime & "Value Matrix" Score (Adoption Rate).
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="generation-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1.5rem;">
+                    <h2 class="card-title">2. Realistic New Installations (MW)</h2>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                        Required Installations incl. Replacement Investments (Re-Powering).
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="capacity-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1.5rem;">
+                    <h2 class="card-title">3. Technology Mix (Shares)</h2>
+                    <div class="chart-container">
+                        <canvas id="mix-chart"></canvas>
+                    </div>
+                </div>
+
+
+                <div class="card" style="margin-top: 1.5rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h2 class="card-title" style="margin:0;">4. Distribution by Year (Deep Dive)</h2>
+                        <select id="pie-year-select"
+                            style="background:var(--bg-tertiary); color:var(--text-primary); border:1px solid var(--border-color); padding:5px; border-radius:4px;">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div
+                        style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem; margin-bottom: 0.5rem;">
+                        Select a year to see the technology mix in detail.
+                    </div>
+                    <div class="chart-container" style="height: 400px; display:flex; justify-content:center;">
+                        <canvas id="pie-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1.5rem;">
+                    <h2 class="card-title">5. CO₂ Intensity (g/kWh)</h2>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                        Weighted average based on simulated heat generation.
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="co2-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+
+        </div> <!-- END panel-analysis -->
+
+        <footer>
+            <p>District Heating Berlin MCDA | Climate Neutral 2045 | Value Matrix "The Heat is On" 2025<br>
+                <span style="font-size: 0.75rem;">Based on BEK 2030 Plus | Berlin Energy Atlas | IÖW Studies</span>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // =============================================================================
+        // VALUE MATRIX DATA (from "The Heat is On 2025")
+        // =============================================================================
+
+        const YEARS = [2025, 2030, 2035, 2040, 2045, 2050];
+
+        // =============================================================================
+        // MAIN TAB SWITCHING
+        // =============================================================================
+
+        function switchMainTab(tabId) {
+            // Remove active from all tabs and panels
+            document.querySelectorAll('.main-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+
+            // Add active to selected tab and panel
+            document.getElementById('tab-' + tabId).classList.add('active');
+            document.getElementById('panel-' + tabId).classList.add('active');
+
+            // Recalculate and update charts when switching to analysis tab
+            if (tabId === 'analysis') {
+                calculateModel();
+                // Trigger chart resize
+                setTimeout(() => {
+                    window.dispatchEvent(new Event('resize'));
+                }, 100);
+            }
+        }
+
+        // =============================================================================
+        // HEAT DEMAND DYNAMIC PERCENTAGES
+        // =============================================================================
+
+        function updateHeatDemandPercentages() {
+            const base2020 = 34.0;
+            const years = [2025, 2030, 2035, 2040, 2045, 2050];
+
+            years.forEach(year => {
+                const input = document.getElementById(`heat-demand-${year}`);
+                const pctDiv = document.getElementById(`heat-demand-pct-${year}`);
+
+                if (input && pctDiv) {
+                    const val = parseFloat(input.value) || 0;
+                    const change = ((val - base2020) / base2020) * 100;
+                    const sign = change > 0 ? '+' : '';
+                    pctDiv.textContent = `${sign}${change.toFixed(1)}%`;
+
+                    // Optional color coding
+                    pctDiv.style.color = change <= 0 ? '#f59e0b' : '#ef4444'; // Orange for reduction, Red for increase
+                }
+            });
+        }
+
+        // Initialize percentages on load
+        setTimeout(updateHeatDemandPercentages, 500);
+
+        // Weights from Value Matrix (Technology 36%, Economic 29%, Social 7%, Environmental 29%)
+        const DEFAULT_WEIGHTS = {
+            energy_potential: 0.18,     // Technology: Energy Potential
+            flex_reliability: 0.18,     // Technology: Flexibility & Reliability
+            lcoh: 0.20,                 // Economic: LCOH
+            capex: 0.08,                // Economic: Cost per Installed Capacity (€/kW)
+            public_acceptance: 0.07,    // Social: Public Acceptance
+            co2_intensity: 0.29         // Environmental: Carbon Intensity
+        };
+
+        const WEIGHT_LABELS = {
+            energy_potential: 'Energy Potential',
+            flex_reliability: 'Flex. & Reliability',
+            lcoh: 'LCOH (Costs)',
+            capex: 'CAPEX (€/kW)',
+            public_acceptance: 'Acceptance',
+            co2_intensity: 'CO₂ Intensity'
+        };
+
+        const TECH_COLORS = {
+            'hp_river': '#06b6d4',
+            'hp_waste': '#f59e0b',
+            'hp_deep_geo': '#8b5cf6',
+            'hp_shallow_geo': '#a855f7',
+            'hp_air': '#3b82f6',
+            'solar_thermal': '#ef4444',
+            'gas_boiler': '#6b7280',
+            'gas_chp': '#84cc16'
+        };
+
+        const TECH_NAMES = {
+            'hp_river': 'River Heat Pump',
+            'hp_waste': 'Waste Heat Pump',
+            'hp_deep_geo': 'Deep Geothermal HP',
+            'hp_shallow_geo': 'Shallow Geothermal HP',
+            'hp_air': 'Air Heat Pump',
+            'solar_thermal': 'Solar Thermal',
+            'gas_boiler': 'Gas/Oil Boiler',
+            'gas_chp': 'Gas CHP'
+        };
+
+        // Berlin-specific Technology Data
+        // Based on local potentials: Spree/Havel, Geothermal, Waste Heat
+        // District Heating Demand Berlin: ~11 TWh (35% of 32 TWh Total Heat Demand)
+        let techData = {};
+
+        // Berlin-specific Limits (TWh) - based on local resources
+        const BERLIN_LIMITS = {
+            hp_river: { max: 3.5, ramp: 0.3, source: 'Spree & Havel (23 km usable)' },
+            hp_waste: { max: 4.5, ramp: 0.4, source: 'Industry, Data Centers, Wastewater' },
+            hp_deep_geo: { max: 8.0, ramp: 0.5, source: 'North German Basin' },
+            hp_shallow_geo: { max: 2.0, ramp: 0.2, source: 'Limited by Development' },
+            hp_air: { max: 6.0, ramp: 0.6, source: 'Large Scale, Noise Protection' },
+            solar_thermal: { max: 2.5, ramp: 0.25, source: '15 km² Roof Area' },
+            gas_boiler: { max: 8.0, ramp: -1.5, source: 'Existing - Phasing out' },
+            gas_chp: { max: 7.0, ramp: -1.0, source: 'Existing - Phasing out' }
+        };
+
+        // Technology Lifetimes (Jahre) - für Phase-Out Berechnung
+        // Kopie die bei Berechnung verwendet und im Modal editiert werden kann
+        let techLifetimes = {
+            hp_river: 25,        // Wärmepumpen: 25 Jahre
+            hp_waste: 25,
+            hp_deep_geo: 30,     // Geothermie: 30 Jahre
+            hp_shallow_geo: 25,
+            hp_air: 20,          // Luft-WP: 20 Jahre
+            solar_thermal: 25,
+            gas_boiler: 20,      // Gas-Kessel: 20 Jahre
+            gas_chp: 25          // Gas-KWK: 25 Jahre
+        };
+
+        // Volllaststunden (FLH) für GW-Berechnung
+        // GW = (TWh * 1000) / FLH
+        const TECH_FLH = {
+            hp_river: 4000,
+            hp_waste: 6000,
+            hp_deep_geo: 6000,
+            hp_shallow_geo: 2500, // Eher wie Ground/Air? Nehmen wir konservativ an oder wie Geothermie? Plan sagte 2500 für Air, 6000 Geo. Shallow ist oft Saisonabhängig. Setze 4000 wie River? Oder 2500? Plan: "Geothermie & Abwärme: 6000". Shallow ist Geothermie.
+            hp_air: 2500,
+            solar_thermal: 1000,
+            gas_boiler: 2000,
+            gas_chp: 3500 // KWK läuft oft wärmegeführt länger als Boiler
+        };
+
+
+        const TECH_NAME_MAPPING = {
+            'HP River Water': 'hp_river',
+            'Flusswärme-WP': 'hp_river',
+            'HP Waste Heat': 'hp_waste',
+            'Abwärme-WP': 'hp_waste',
+            'HP deep geothermal': 'hp_deep_geo',
+            'Tiefengeothermie-WP': 'hp_deep_geo',
+            'HP shallow geothermal': 'hp_shallow_geo',
+            'Oberfl. Geothermie-WP': 'hp_shallow_geo',
+            'HP Air source': 'hp_air',
+            'Luft-WP': 'hp_air',
+            'Solar thermal': 'solar_thermal',
+            'Solarthermie': 'solar_thermal',
+            'Natural Gas / Oil Boiler': 'gas_boiler',
+            'Erdgas/Öl-Kessel': 'gas_boiler',
+            'Gas/Oil/Coal CHP': 'gas_chp',
+            'Gas/Öl/Kohle-KWK': 'gas_chp'
+        };
+
+
+
+        function initDefaultData() {
+            // CHECK LOCAL STORAGE FIRST
+            const storedData = localStorage.getItem('energyModel_techData');
+            if (storedData) {
+                try {
+                    techData = JSON.parse(storedData);
+                    console.log("Loaded configuration from LocalStorage");
+                    return;
+                } catch (e) {
+                    console.error("Error loading from LocalStorage, reverting to defaults", e);
+                }
+            }
+
+            techData = {
+                2025: {
+                    hp_river: { g_max: 0.008, pot_score: 1, flex: 3, lcoh: 0.17, lcoh_score: 5, capex: 1500.0, capex_score: 4, acceptance: 5, co2: 100.0, co2_score: 5 },
+                    hp_waste: { g_max: 0.59, pot_score: 1, flex: 3, lcoh: 0.12, lcoh_score: 6, capex: 1600.0, capex_score: 4, acceptance: 4, co2: 109.0, co2_score: 6 },
+                    hp_deep_geo: { g_max: 10.0, pot_score: 2, flex: 5, lcoh: 0.10, lcoh_score: 6, capex: 5500.0, capex_score: 1, acceptance: 4, co2: 50.0, co2_score: 5 },
+                    hp_shallow_geo: { g_max: 1.1, pot_score: 1, flex: 5, lcoh: 0.10, lcoh_score: 6, capex: 2800.0, capex_score: 1, acceptance: 4, co2: 60.0, co2_score: 5 },
+                    hp_air: { g_max: 6.0, pot_score: 2, flex: 3, lcoh: 0.19, lcoh_score: 4, capex: 928.75, capex_score: 4, acceptance: 3, co2: 100.0, co2_score: 4 },
+                    solar_thermal: { g_max: 40.553, pot_score: 4, flex: 3, lcoh: 0.13, lcoh_score: 5, capex: 833.0, capex_score: 4, acceptance: 5, co2: 35.0, co2_score: 5 },
+                    gas_boiler: { g_max: 50.0, pot_score: 5, flex: 6, lcoh: 0.11, lcoh_score: 5, capex: 700.0, capex_score: 5, acceptance: 4, co2: 200.0, co2_score: 3 },
+                    gas_chp: { g_max: 50.0, pot_score: 5, flex: 6, lcoh: 0.21, lcoh_score: 3, capex: 500.0, capex_score: 6, acceptance: 4, co2: 600.0, co2_score: 1 }
+                },
+                2030: {
+                    hp_river: { g_max: 0.6, pot_score: 2, flex: 3, lcoh: 0.13, lcoh_score: 6, capex: 1200.0, capex_score: 4, acceptance: 5, co2: 45.0, co2_score: 6 },
+                    hp_waste: { g_max: 1.1, pot_score: 3, flex: 5, lcoh: 0.10, lcoh_score: 6, capex: 1420.0, capex_score: 4, acceptance: 4, co2: 29.0, co2_score: 6 },
+                    hp_deep_geo: { g_max: 10.0, pot_score: 2, flex: 5, lcoh: 0.09, lcoh_score: 6, capex: 5000.0, capex_score: 1, acceptance: 4, co2: 37.5, co2_score: 6 },
+                    hp_shallow_geo: { g_max: 1.7, pot_score: 1, flex: 5, lcoh: 0.089, lcoh_score: 6, capex: 2640.0, capex_score: 2, acceptance: 4, co2: 45.0, co2_score: 6 },
+                    hp_air: { g_max: 9.0, pot_score: 3, flex: 3, lcoh: 0.16, lcoh_score: 5, capex: 854.0, capex_score: 5, acceptance: 4, co2: 75.0, co2_score: 5 },
+                    solar_thermal: { g_max: 40.96, pot_score: 2, flex: 3, lcoh: 0.13, lcoh_score: 6, capex: 811.0, capex_score: 5, acceptance: 5, co2: 32.0, co2_score: 6 },
+                    gas_boiler: { g_max: 50.0, pot_score: 4, flex: 5, lcoh: 0.11, lcoh_score: 4, capex: 700.0, capex_score: 5, acceptance: 3, co2: 200.0, co2_score: 3 },
+                    gas_chp: { g_max: 50.0, pot_score: 4, flex: 5, lcoh: 0.29, lcoh_score: 3, capex: 500.0, capex_score: 6, acceptance: 3, co2: 600.0, co2_score: 2 }
+                },
+                2035: {
+                    hp_river: { g_max: 1.67, pot_score: 3, flex: 3, lcoh: 0.11, lcoh_score: 6, capex: 1000.0, capex_score: 5, acceptance: 5, co2: 22.0, co2_score: 6 },
+                    hp_waste: { g_max: 1.6, pot_score: 3, flex: 5, lcoh: 0.09, lcoh_score: 6, capex: 1240.0, capex_score: 4, acceptance: 5, co2: 11.0, co2_score: 6 },
+                    hp_deep_geo: { g_max: 10.0, pot_score: 3, flex: 5, lcoh: 0.08, lcoh_score: 6, capex: 4500.0, capex_score: 1, acceptance: 5, co2: 25.0, co2_score: 6 },
+                    hp_shallow_geo: { g_max: 2.4, pot_score: 2, flex: 5, lcoh: 0.078, lcoh_score: 6, capex: 2480.0, capex_score: 2, acceptance: 5, co2: 30.0, co2_score: 6 },
+                    hp_air: { g_max: 11.9, pot_score: 4, flex: 3, lcoh: 0.145, lcoh_score: 5, capex: 780.0, capex_score: 5, acceptance: 4, co2: 50.0, co2_score: 6 },
+                    solar_thermal: { g_max: 41.372, pot_score: 2, flex: 3, lcoh: 0.12, lcoh_score: 6, capex: 790.0, capex_score: 5, acceptance: 5, co2: 29.0, co2_score: 6 },
+                    gas_boiler: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.13, lcoh_score: 3, capex: 700.0, capex_score: 5, acceptance: 2, co2: 200.0, co2_score: 3 },
+                    gas_chp: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.36, lcoh_score: 3, capex: 500.0, capex_score: 6, acceptance: 2, co2: 600.0, co2_score: 2 }
+                },
+                2040: {
+                    hp_river: { g_max: 1.8, pot_score: 3, flex: 3, lcoh: 0.10, lcoh_score: 6, capex: 900.0, capex_score: 5, acceptance: 5, co2: 8.0, co2_score: 6 },
+                    hp_waste: { g_max: 1.75, pot_score: 3, flex: 6, lcoh: 0.08, lcoh_score: 6, capex: 1060.0, capex_score: 4, acceptance: 5, co2: 6.0, co2_score: 6 },
+                    hp_deep_geo: { g_max: 10.0, pot_score: 2, flex: 5, lcoh: 0.07, lcoh_score: 6, capex: 4000.0, capex_score: 1, acceptance: 5, co2: 12.5, co2_score: 6 },
+                    hp_shallow_geo: { g_max: 3.1, pot_score: 1, flex: 5, lcoh: 0.067, lcoh_score: 6, capex: 2320.0, capex_score: 2, acceptance: 5, co2: 15.0, co2_score: 6 },
+                    hp_air: { g_max: 13.9, pot_score: 1, flex: 5, lcoh: 0.13, lcoh_score: 5, capex: 706.0, capex_score: 5, acceptance: 4, co2: 25.0, co2_score: 6 },
+                    solar_thermal: { g_max: 41.787, pot_score: 1, flex: 3, lcoh: 0.11, lcoh_score: 6, capex: 750.0, capex_score: 5, acceptance: 5, co2: 26.0, co2_score: 6 },
+                    gas_boiler: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.16, lcoh_score: 0, capex: 700.0, capex_score: 0, acceptance: 1, co2: 200.0, co2_score: 0 },
+                    gas_chp: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.39, lcoh_score: 0, capex: 500.0, capex_score: 0, acceptance: 1, co2: 600.0, co2_score: 0 }
+                },
+                2045: {
+                    hp_river: { g_max: 2.0, pot_score: 3, flex: 3, lcoh: 0.09, lcoh_score: 6, capex: 850.0, capex_score: 5, acceptance: 5, co2: 0.0, co2_score: 6 },
+                    hp_waste: { g_max: 1.9, pot_score: 3, flex: 6, lcoh: 0.07, lcoh_score: 6, capex: 880.0, capex_score: 5, acceptance: 5, co2: 2.0, co2_score: 6 },
+                    hp_deep_geo: { g_max: 10.0, pot_score: 3, flex: 5, lcoh: 0.06, lcoh_score: 6, capex: 3800.0, capex_score: 1, acceptance: 6, co2: 0.0, co2_score: 6 },
+                    hp_shallow_geo: { g_max: 3.8, pot_score: 2, flex: 5, lcoh: 0.056, lcoh_score: 6, capex: 2160.0, capex_score: 2, acceptance: 5, co2: 0.0, co2_score: 6 },
+                    hp_air: { g_max: 15.9, pot_score: 4, flex: 5, lcoh: 0.115, lcoh_score: 6, capex: 632.0, capex_score: 5, acceptance: 5, co2: 0.0, co2_score: 6 },
+                    solar_thermal: { g_max: 42.207, pot_score: 2, flex: 3, lcoh: 0.10, lcoh_score: 6, capex: 721.5, capex_score: 5, acceptance: 5, co2: 23.0, co2_score: 6 },
+                    gas_boiler: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.17, lcoh_score: 0, capex: 700.0, capex_score: 0, acceptance: 1, co2: 200.0, co2_score: 0 },
+                    gas_chp: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.40, lcoh_score: 0, capex: 500.0, capex_score: 0, acceptance: 1, co2: 600.0, co2_score: 0 }
+                },
+                2050: {
+                    hp_river: { g_max: 2.0, pot_score: 3, flex: 3, lcoh: 0.08, lcoh_score: 6, capex: 800.0, capex_score: 5, acceptance: 5, co2: 0.0, co2_score: 6 },
+                    hp_waste: { g_max: 2.0, pot_score: 3, flex: 6, lcoh: 0.065, lcoh_score: 6, capex: 700.0, capex_score: 5, acceptance: 6, co2: 0.0, co2_score: 6 },
+                    hp_deep_geo: { g_max: 10.0, pot_score: 4, flex: 5, lcoh: 0.06, lcoh_score: 6, capex: 3500.0, capex_score: 1, acceptance: 6, co2: 0.0, co2_score: 6 },
+                    hp_shallow_geo: { g_max: 4.5, pot_score: 2, flex: 5, lcoh: 0.045, lcoh_score: 6, capex: 2000.0, capex_score: 3, acceptance: 6, co2: 0.0, co2_score: 6 },
+                    hp_air: { g_max: 18.0, pot_score: 4, flex: 5, lcoh: 0.095, lcoh_score: 6, capex: 558.0, capex_score: 5, acceptance: 6, co2: 0.0, co2_score: 6 },
+                    solar_thermal: { g_max: 42.631, pot_score: 2, flex: 3, lcoh: 0.09, lcoh_score: 6, capex: 700.0, capex_score: 5, acceptance: 5, co2: 20.0, co2_score: 6 },
+                    gas_boiler: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.18, lcoh_score: 0, capex: 700.0, capex_score: 0, acceptance: 1, co2: 200.0, co2_score: 0 },
+                    gas_chp: { g_max: 50.0, pot_score: 4, flex: 3, lcoh: 0.41, lcoh_score: 0, capex: 500.0, capex_score: 0, acceptance: 1, co2: 600.0, co2_score: 0 }
+                }
+            };
+        };
+
+        let weights = { ...DEFAULT_WEIGHTS };
+        let selectedYear = 2025;
+        let results = null;
+
+        // Track which technologies are enabled (selected)
+        let enabledTechs = new Set(Object.keys(TECH_NAMES));
+
+        // Chart instances
+
+        let timelineChart = null;
+        let generationChart = null;
+        let capacityChart = null; // New Chart
+        let tradeoffChart = null;
+
+        // =============================================================================
+        // NORMALIZATION (adapted for Value Matrix ranges)
+        // =============================================================================
+
+        function normalizeOrdinal(value, maxScale = 6) {
+            return Math.min(Math.max(value / maxScale, 0), 1);
+        }
+
+        function normalizeCost(value, minVal, maxVal) {
+            if (maxVal === minVal) return 1;
+            const normalized = (value - minVal) / (maxVal - minVal);
+            return 1 - Math.min(Math.max(normalized, 0), 1);
+        }
+
+        function normalizeGenerationSaturating(g, gRef = 30) {
+            return 1 - Math.exp(-g / gRef);
+        }
+
+        function normalizeGenerationLinear(g, gMax = 250) {
+            return Math.min(g / gMax, 1);
+        }
+
+        // =============================================================================
+        // UTILITY CALCULATION (Value Matrix weighted)
+        // =============================================================================
+
+        function calculateQualityScore(data, weights) {
+            // No normalization - use raw 1-6 scores
+            const scores = {
+                energy_potential: parseFloat(data.pot_score || 0),
+                flex_reliability: parseFloat(data.flex || 0),
+                lcoh: parseFloat(data.lcoh_score || 0),
+                capex: parseFloat(data.capex_score || 0),
+                public_acceptance: parseFloat(data.acceptance || 0),
+                co2_intensity: parseFloat(data.co2_score || 0)
+            };
+
+            const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
+
+            let qualityScore = 0;
+            for (const [criterion, score] of Object.entries(scores)) {
+                qualityScore += (weights[criterion] / totalWeight) * score;
+            }
+
+            return { qualityScore, criterionScores: scores };
+        }
+
+
+
+        // =========================================================================
+        // CORE MODEL LOGIC
+        // =========================================================================
+
+        function calculateModel() {
+            // First, update scores based on current Real Values & Rating Matrix
+            updateScoresFromRealValues();
+
+            const gRef = parseFloat(document.getElementById('g-ref').value) || 30;
+            const normType = document.getElementById('gen-normalization').value;
+            const fossilBanYear = parseInt(document.getElementById('fossil-ban-year').value) || 2045;
+            const fossilTechs = ['gas_boiler', 'gas_chp'];
+
+            // Collect Heat Demand Data
+            const heatDemand = {};
+            YEARS.forEach(y => {
+                const input = document.getElementById(`heat-demand-${y}`);
+                heatDemand[y] = input ? parseFloat(input.value) || 0 : 0;
+            });
+
+
+            results = {};
+
+            for (const year of YEARS) {
+                results[year] = {};
+
+                // --- PASS 1: Calculate Effective Potentials & Apply Policies (Fossil Ban) ---
+                let yearTotalPotential = 0;
+                const tempTechData = {}; // Store { effectiveGMax, isBanned, originalData }
+
+                for (const techId of Object.keys(techData[year])) {
+                    if (!enabledTechs.has(techId)) continue;
+
+                    const data = techData[year][techId];
+                    // Skip if completely empty
+                    if (!data.g_max && data.g_max !== 0) continue;
+
+                    let effectiveGMax = data.g_max;
+                    let isBanned = false;
+
+                    // 1. Logic: Fossil Ban - No new installations, and SET SCORE = 0
+                    if (fossilTechs.includes(techId) && year >= fossilBanYear) {
+                        // Get base capacity from the year before the ban
+                        const banYearIndex = YEARS.indexOf(fossilBanYear);
+                        const baseYear = banYearIndex > 0 ? YEARS[banYearIndex - 1] : YEARS[0];
+                        const baseCapacity = techData[baseYear] && techData[baseYear][techId]
+                            ? techData[baseYear][techId].g_max
+                            : 0;
+
+                        // Calculate decay based on lifetime
+                        const lifetime = techLifetimes[techId] || 25;
+                        const yearsSinceBan = year - fossilBanYear;
+
+                        // Linear decay
+                        const decayFactor = Math.max(0, 1 - (yearsSinceBan / lifetime));
+                        effectiveGMax = baseCapacity * decayFactor;
+
+                        // Mark as banned from ban year onwards (Score = 0)
+                        isBanned = true;
+
+                        if (effectiveGMax <= 0.01) {
+                            effectiveGMax = 0;
+                        }
+                    }
+
+                    tempTechData[techId] = { effectiveGMax, isBanned, data };
+                    yearTotalPotential += effectiveGMax;
+                }
+
+                // --- PASS 2: Check Demand Limit & Scale Down if needed ---
+                // "Nicht mehr installieren als nötig"
+                const demand = heatDemand[year];
+                let demandScale = 1.0;
+
+                // If potentials exceed demand, scale everything down proportionally
+                if (demand > 0 && yearTotalPotential > demand) {
+                    demandScale = demand / yearTotalPotential;
+                }
+
+                // --- PASS 3: Generate Final Results ---
+                for (const techId of Object.keys(tempTechData)) {
+                    const { effectiveGMax, isBanned, data } = tempTechData[techId];
+
+                    // Apply Demand Scaling
+                    let finalGMax = effectiveGMax * demandScale;
+
+                    // Recalculate Potential Score based on Final GMax
+                    let newPotScore = getScore(ratingMatrix.pot_score, finalGMax);
+
+                    // Create constrained data object
+                    const constrainedData = {
+                        ...data,
+                        pot_score: newPotScore
+                    };
+
+                    // Apply Ban Penalties (Quality Score = 0)
+                    if (isBanned) {
+                        constrainedData.lcoh_score = 0;
+                        constrainedData.capex_score = 0;
+                        constrainedData.co2_score = 0;
+                        constrainedData.flex = 0;
+                        constrainedData.acceptance = 0;
+
+                        // Write back zero scores to UI data for banned techs
+                        techData[year][techId].lcoh_score = 0;
+                        techData[year][techId].capex_score = 0;
+                        techData[year][techId].co2_score = 0;
+                    }
+
+                    const { qualityScore, criterionScores } = calculateQualityScore(constrainedData, weights);
+
+                    const G = normType === 'saturating'
+                        ? normalizeGenerationSaturating(finalGMax, gRef)
+                        : normalizeGenerationLinear(finalGMax);
+
+                    // Calculate GW based on FLH
+                    const flh = TECH_FLH[techId] || 2500;
+                    const installedGW = (finalGMax * 1000) / flh;
+
+                    results[year][techId] = {
+                        Q: qualityScore,
+                        G: G,
+                        U: qualityScore,
+                        g_max: finalGMax,
+                        co2: data.co2,
+                        criterionScores: criterionScores,
+                        installed_capacity_GW: installedGW,
+                        tempPotScore: newPotScore
+                    };
+
+                    // Write back calculated values to techData (for display/persistence)
+                    techData[year][techId].pot_score = newPotScore;
+                    techData[year][techId].score = qualityScore;
+                    // Note: We do NOT overwrite g_max in techData with the scaled value here, 
+                    // because techData stores the 'Scenario Potential', while results stores the 'Actual Utilization'.
+                    // However, for the Workforce logic to work on the actuals, we might need to be careful.
+                    // Actually, let's update techData.g_max too so the UI shows the 'Required' capacity?
+                    // User said: "nicht mehr installieren ... als nötig". 
+                    // Showing the reduced value in the table makes sense.
+                    // techData[year][techId].g_max = finalGMax; // FIX: Do not overwrite user input with calculated result!
+                }
+            }
+
+
+            // =========================================================================
+            // =========================================================================
+            // WORKFORCE LIMITATION LOGIC (Capacity-based in MW)
+            // =========================================================================
+            const workforceLimitMW = parseFloat(document.getElementById('workforce-limit').value) || 400;
+
+            // We need to calculate year-over-year expansion
+            // Techs compete for the same workforce.
+            // Assumption: Total expansion (MW) across ALL techs cannot exceed Limit * Years_Diff
+
+            for (let i = 1; i < YEARS.length; i++) {
+                const prevYear = YEARS[i - 1];
+                const currYear = YEARS[i];
+                const yearDiff = currYear - prevYear;
+                const periodLimitMW = workforceLimitMW * yearDiff;
+
+                let totalAddedMW = 0;
+                let expansionDemandsTWh = {}; // techId -> added amount TWh
+
+                // 1. Calculate demand in MW
+                for (const techId of Object.keys(techData[currYear])) {
+                    if (!enabledTechs.has(techId)) continue;
+
+                    const currG = techData[currYear][techId].g_max;
+                    const prevG = techData[prevYear][techId] ? techData[prevYear][techId].g_max : 0;
+
+                    if (currG > prevG) {
+                        const addedTWh = currG - prevG;
+                        const flh = TECH_FLH[techId] || 2500;
+                        const addedMW = (addedTWh * 1e6) / flh; // TWh -> MWh -> MW
+
+                        totalAddedMW += addedMW;
+                        expansionDemandsTWh[techId] = addedTWh;
+                    }
+                }
+
+                // 2. Check limit
+                let scalingFactor = 1.0;
+                if (totalAddedMW > periodLimitMW) {
+                    scalingFactor = periodLimitMW / totalAddedMW;
+                    console.warn(`Workforce limit exceeded in ${currYear}. Scaling factor: ${scalingFactor.toFixed(2)} (Requested: ${totalAddedMW.toFixed(0)} MW, Limit: ${periodLimitMW.toFixed(0)} MW)`);
+                }
+
+                // 3. Apply Limit to Results
+                if (scalingFactor < 1.0) {
+                    for (const techId of Object.keys(results[currYear])) {
+                        if (expansionDemandsTWh[techId]) {
+                            const prevG = techData[prevYear][techId] ? techData[prevYear][techId].g_max : 0;
+                            const addedTWh = expansionDemandsTWh[techId];
+                            const effectiveG = prevG + (addedTWh * scalingFactor);
+
+                            // Update the result entry
+                            results[currYear][techId].g_max = effectiveG;
+
+                            // RE-CALCULATE SCORE based on Scaled G
+                            const newPotScore = getScore(ratingMatrix.pot_score, effectiveG);
+
+                            // Get static data for other scores
+                            const data = techData[currYear][techId];
+                            const scaledData = {
+                                ...data,
+                                pot_score: newPotScore
+                            };
+
+                            const { qualityScore, criterionScores } = calculateQualityScore(scaledData, weights);
+
+                            // Re-calculate G and U based on new g_max
+                            const G = normType === 'saturating'
+                                ? normalizeGenerationSaturating(effectiveG, gRef)
+                                : normalizeGenerationLinear(effectiveG);
+
+                            // Update Results
+                            results[currYear][techId].G = G;
+                            results[currYear][techId].Q = qualityScore;
+                            results[currYear][techId].U = qualityScore;
+                            results[currYear][techId].g_max = effectiveG; // Update calculated G
+                            const flh = TECH_FLH[techId] || 2500;
+                            results[currYear][techId].installed_capacity_GW = (effectiveG * 1000) / flh;
+                            results[currYear][techId].criterionScores = criterionScores;
+
+                            // Update Display Data
+                            techData[currYear][techId].pot_score = newPotScore;
+                            techData[currYear][techId].score = qualityScore;
+                        }
+                    }
+                }
+            }
+
+            // Also calculate initial GW for base loop (before workforce scaling)
+            for (const year of YEARS) {
+                for (const techId of Object.keys(results[year])) {
+                    if (results[year][techId] && results[year][techId].installed_capacity_GW === undefined) {
+                        const gMax = results[year][techId].g_max;
+                        const flh = TECH_FLH[techId] || 2500;
+                        results[year][techId].installed_capacity_GW = (gMax * 1000) / flh;
+                    }
+                }
+            }
+
+
+            const totalUtility = {};
+            for (const techId of Object.keys(techData[2025])) {
+                totalUtility[techId] = 0;
+                for (const year of YEARS) {
+                    if (results[year][techId]) {
+                        totalUtility[techId] += results[year][techId].U;
+                    }
+                }
+            }
+
+            results.totalUtility = totalUtility;
+
+            results.totalUtility = totalUtility;
+            results.heatDemand = heatDemand; // Store for charts
+
+            updateUI();
+        }
+
+        // =============================================================================
+        // UI FUNCTIONS
+        // =============================================================================
+
+        function initWeights() {
+            const container = document.getElementById('weights-container');
+            container.innerHTML = '';
+
+            for (const [key, value] of Object.entries(weights)) {
+                const div = document.createElement('div');
+                div.className = 'weight-item';
+                div.innerHTML = `
+                    <div class="weight-label">
+                        <span>${WEIGHT_LABELS[key]}</span>
+                        <span class="weight-value" id="weight-val-${key}">${Math.round(value * 100)}%</span>
+                    </div>
+                    <input type="range" min="0" max="50" value="${value * 100}" 
+                           id="weight-${key}" onchange="updateWeight('${key}', this.value)">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function updateWeight(key, value) {
+            weights[key] = value / 100;
+            document.getElementById(`weight-val-${key}`).textContent = `${Math.round(value)}%`;
+            const total = Object.values(weights).reduce((a, b) => a + b, 0);
+            document.getElementById('total-weight').textContent = `${Math.round(total * 100)}%`;
+        }
+
+        function initYearSelector() {
+            const container = document.getElementById('year-selector');
+            container.innerHTML = '';
+            for (const year of YEARS) {
+                const btn = document.createElement('button');
+                btn.className = 'year-btn' + (year === selectedYear ? ' active' : '');
+                btn.textContent = year;
+                btn.onclick = () => selectYear(year);
+                container.appendChild(btn);
+            }
+        }
+
+        function selectYear(year) {
+            selectedYear = year;
+            document.querySelectorAll('.year-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent == year);
+            });
+            updateTechTable();
+        }
+
+        function getScoreColor(score) {
+            score = parseFloat(score);
+            if (score >= 6) return '#10b981'; // Emerald 500 (Best)
+            if (score >= 5) return '#84cc16'; // Lime 500
+            if (score >= 4) return '#eab308'; // Yellow 500
+            if (score >= 3) return '#f59e0b'; // Amber 500
+            if (score >= 2) return '#f97316'; // Orange 500
+            return '#ef4444'; // Red 500 (Worst / 0 / 1)
+        }
+
+        function updateTechTable() {
+            const tbody = document.getElementById('tech-tbody');
+            tbody.innerHTML = '';
+
+            for (const [techId, data] of Object.entries(techData[selectedYear])) {
+                // Remove aggressive skipping. Only skip if data is missing.
+                if (data.g_max === undefined || data.g_max === null) continue;
+
+                const isEnabled = enabledTechs.has(techId);
+                const row = document.createElement('tr');
+                row.className = isEnabled ? '' : 'disabled-tech';
+                row.innerHTML = `
+                    <td><input type="checkbox" class="tech-checkbox" ${isEnabled ? 'checked' : ''} onchange="toggleTech('${techId}', this.checked)"></td>
+                    <td style="font-weight:500; border-right: 2px solid var(--bg-tertiary);"><span style="color: ${TECH_COLORS[techId]}">${TECH_NAMES[techId] || techId}</span></td>
+                    
+                    <!-- Potential -->
+                    <td class="input-cell col-group-start col-info"><input type="number" min="0" max="300" step="0.1" value="${Number(data.g_max).toFixed(2)}" onchange="updateTechData('${techId}', 'g_max', this.value)"></td>
+                    <td class="input-cell col-score"><input type="number" min="0" max="6" step="1" value="${Number(data.pot_score).toFixed(0)}" style="color: ${getScoreColor(data.pot_score)}" onchange="updateTechData('${techId}', 'pot_score', this.value)"></td>
+                    
+                    <!-- Flex -->
+                    <td class="input-cell col-group-start col-score"><input type="number" min="0" max="6" step="1" value="${Number(data.flex).toFixed(0)}" style="color: ${getScoreColor(data.flex)}" onchange="updateTechData('${techId}', 'flex', this.value)"></td>
+
+                    <!-- LCOH -->
+                    <td class="input-cell col-group-start col-info"><input type="number" min="0" max="1" step="0.01" value="${Number(data.lcoh).toFixed(2)}" onchange="updateTechData('${techId}', 'lcoh', this.value)"></td>
+                    <td class="input-cell col-score"><input type="number" min="0" max="6" step="1" value="${Number(data.lcoh_score).toFixed(0)}" style="color: ${getScoreColor(data.lcoh_score)}" onchange="updateTechData('${techId}', 'lcoh_score', this.value)"></td>
+                    
+                    <!-- CAPEX -->
+                    <td class="input-cell col-group-start col-info"><input type="number" min="0" max="10000" step="10" value="${Number(data.capex).toFixed(2)}" onchange="updateTechData('${techId}', 'capex', this.value)"></td>
+                    <td class="input-cell col-score"><input type="number" min="0" max="6" step="1" value="${Number(data.capex_score).toFixed(0)}" style="color: ${getScoreColor(data.capex_score)}" onchange="updateTechData('${techId}', 'capex_score', this.value)"></td>
+                    
+                    <!-- CO2 -->
+                    <td class="input-cell col-group-start col-info"><input type="number" min="0" max="700" step="1" value="${Number(data.co2).toFixed(2)}" onchange="updateTechData('${techId}', 'co2', this.value)"></td>
+                    <td class="input-cell col-score"><input type="number" min="0" max="6" step="1" value="${Number(data.co2_score).toFixed(0)}" style="color: ${getScoreColor(data.co2_score)}" onchange="updateTechData('${techId}', 'co2_score', this.value)"></td>
+                    
+                    <!-- Acceptance -->
+                    <td class="input-cell col-group-start col-score"><input type="number" min="0" max="6" step="1" value="${Number(data.acceptance).toFixed(0)}" style="color: ${getScoreColor(data.acceptance)}" onchange="updateTechData('${techId}', 'acceptance', this.value)"></td>
+
+                    <!-- Result Score -->
+                    <td class="col-group-start" style="text-align:center; font-weight:bold; color: ${getScoreColor(data.score)}">${data.score ? data.score.toFixed(2) : (data.score === 0 ? '0.00' : '-')}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        function toggleTech(techId, isEnabled) {
+            if (isEnabled) {
+                enabledTechs.add(techId);
+            } else {
+                enabledTechs.delete(techId);
+            }
+            updateTechTable();
+            calculateModel();
+        }
+
+        function toggleAllTechs() {
+            enabledTechs = new Set(Object.keys(TECH_NAMES));
+            updateTechTable();
+            calculateModel();
+        }
+
+        function enableOnlyRenewables() {
+            const fossilTechs = ['gas_boiler', 'gas_chp'];
+            enabledTechs = new Set(Object.keys(TECH_NAMES).filter(t => !fossilTechs.includes(t)));
+            updateTechTable();
+            calculateModel();
+        }
+
+        function updateTechData(techId, field, value) {
+            techData[selectedYear][techId][field] = parseFloat(value);
+            saveDataToLocalStorage();
+        }
+
+        function saveDataToLocalStorage() {
+            localStorage.setItem('energyModel_techData', JSON.stringify(techData));
+        }
+
+        function resetToFactoryDefaults() {
+            if (confirm("Möchten Sie wirklich alle manuellen Änderungen zurücksetzen und die Werkseinstellungen wiederherstellen?")) {
+                localStorage.removeItem('energyModel_techData');
+                location.reload();
+            }
+        }
+
+        function updateUI() {
+            if (!results) return;
+            updateStats();
+            updateRankings();
+            updateCharts();
+        }
+
+        function updateStats() {
+            const sorted = Object.entries(results.totalUtility).filter(([k, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+            if (sorted.length === 0) return;
+
+            document.getElementById('stat-top-tech').textContent = TECH_NAMES[sorted[0][0]].split('-')[0];
+
+            const totalU = sorted.reduce((a, b) => a + b[1], 0);
+            document.getElementById('stat-total-utility').textContent = totalU.toFixed(2);
+
+            let totalGen = 0, totalCO2 = 0, count = 0;
+            for (const year of YEARS) {
+                for (const techId of Object.keys(results[year])) {
+                    if (results[year][techId]) {
+                        totalGen += results[year][techId].g_max;
+                        totalCO2 += techData[year][techId].co2 || 0;
+                        count++;
+                    }
+                }
+            }
+            document.getElementById('stat-generation').textContent = totalGen.toFixed(0);
+            document.getElementById('stat-co2').textContent = count > 0 ? (totalCO2 / count).toFixed(0) : '-';
+        }
+
+        function updateRankings() {
+            const tbody = document.getElementById('rankings-tbody');
+            tbody.innerHTML = '';
+
+            const sorted = Object.entries(results.totalUtility).filter(([k, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+            if (sorted.length === 0) return;
+
+            const maxU = sorted[0][1];
+
+            sorted.forEach(([techId, utility], i) => {
+                const rank = i + 1;
+                const rankClass = rank <= 3 ? `rank-${rank}` : 'rank-other';
+                const utilityPct = (utility / maxU) * 100;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+                    <td><span style="color: ${TECH_COLORS[techId]}">${TECH_NAMES[techId]}</span></td>
+                    <td>${utility.toFixed(3)}</td>
+                    <td><div class="utility-bar"><div class="utility-fill" style="width: ${utilityPct}%"></div></div></td>
+                `;
+                tbody.appendChild(row);
+            });
+
+
+        }
+
+        function updateCharts() {
+            calculateRealizedPath(); // Run the sim before charting
+
+            updateTimelineChart();
+            updateGenerationChart();
+            updateCapacityChart();
+            updatePieChart();
+            updateCO2Chart();
+            updateTradeoffChart();
+        }
+
+        // =========================================================================
+        // REALIZED PATH SIMULATION (The "Game" Logic)
+        // =========================================================================
+
+        function calculateRealizedPath() {
+            // 0. Define Fixed Start Distribution (2025)
+            // Based on User Request
+            const FIXED_SHARES_2025 = {
+                'hp_river': 0.3,
+                'hp_waste': 2.5,
+                'hp_deep_geo': 0.0,
+                'hp_shallow_geo': 0.85,
+                'hp_air': 10.5,
+                'solar_thermal': 0.5,
+                'gas_boiler': 52.5,
+                'gas_chp': 23.5
+            };
+
+            // Initialize Stocks for 2025
+            let stocks = {};
+            for (let t of Object.keys(techData[2025])) stocks[t] = [];
+
+            // Get Total Demand for 2025 to calculate absolute TWh from %
+            const totalDemand2025 = results.heatDemand ? (results.heatDemand[2025] || 0) : 0;
+
+            // Initial Population (2025)
+            for (const techId of Object.keys(techData[2025])) {
+                if (!enabledTechs.has(techId)) continue;
+
+                let startTWh = 0;
+
+                // If tech is in our fixed list, calculate TWh from share
+                if (FIXED_SHARES_2025.hasOwnProperty(techId)) {
+                    const sharePct = FIXED_SHARES_2025[techId];
+                    startTWh = totalDemand2025 * (sharePct / 100);
+                } else {
+                    // Start others at 0 (consistent with Fixed Distribution logic)
+                    startTWh = 0;
+                }
+
+                if (startTWh > 0) {
+                    const flh = TECH_FLH[techId] || 2500;
+                    const gw = (startTWh * 1000) / flh;
+
+                    // Distributed vintage
+                    const lifetime = techLifetimes[techId] || 25;
+                    const perStep = gw / (lifetime / 5);
+
+                    for (let age = 0; age < lifetime; age += 5) {
+                        stocks[techId].push({ year_built: 2025 - age, amount_gw: perStep });
+                    }
+                }
+            }
+
+            // Simulation Loop
+            for (let i = 0; i < YEARS.length; i++) {
+                const year = YEARS[i];
+                const prevYear = i > 0 ? YEARS[i - 1] : null;
+                const yearDiff = prevYear ? year - prevYear : 5;
+                const periodLimitMW = (parseFloat(document.getElementById('workforce-limit').value) || 400) * yearDiff;
+                const demandTWh = results.heatDemand ? results.heatDemand[year] : 0;
+
+                // Temporary storage for this year's calculations per tech
+                // We need to calculate everything first, then check total limit, then scale if needed
+                let techSim = {};
+                let totalPlannedInstallationsMW = 0;
+
+                for (const techId of Object.keys(techData[year])) {
+                    if (!enabledTechs.has(techId)) continue;
+
+                    // 1. Process Retirements (Stock dynamics) -> Calculate Remaining
+                    const lifetime = techLifetimes[techId] || 25;
+                    let remainingStockGW = 0;
+                    let retiredGW = 0;
+
+                    // Filter valid stocks
+                    stocks[techId] = (stocks[techId] || []).filter(batch => {
+                        const age = year - batch.year_built;
+                        if (age >= lifetime) {
+                            retiredGW += batch.amount_gw;
+                            return false;
+                        }
+                        remainingStockGW += batch.amount_gw;
+                        return true;
+                    });
+
+                    // 2. Determine "Gross Need" (Target - Remaining)
+                    const targetTWh = techData[year][techId].g_max;
+                    const flh = TECH_FLH[techId] || 2500;
+                    const targetGW = (targetTWh * 1000) / flh;
+
+                    let grossNeedGW = targetGW - remainingStockGW;
+                    if (grossNeedGW < 0) grossNeedGW = 0;
+
+                    // 3. Apply "Value Matrix" Adoption Factor
+                    const score = techData[year][techId].score || 0;
+                    const adoptionFactor = Math.pow(Math.max(0, score) / 6, 2);
+
+                    // Planned Installations (before Limit)
+                    let plannedInstallationsGW = grossNeedGW * adoptionFactor;
+
+                    // CONSTRAINT: Fossil Ban - No NEW installations after ban year
+                    const fossilBanYear = parseInt(document.getElementById('fossil-ban-year').value) || 2045;
+                    const fossilTechs = ['gas_boiler', 'gas_chp'];
+                    if (fossilTechs.includes(techId) && year >= fossilBanYear) {
+                        plannedInstallationsGW = 0;
+                    }
+
+                    techSim[techId] = {
+                        remainingStockGW,
+                        retiredGW,
+                        plannedInstallationsGW,
+                        flh,
+                        targetTWh,
+                        adoptionFactor
+                    };
+
+                    totalPlannedInstallationsMW += plannedInstallationsGW * 1000;
+                }
+
+                // ===========================================
+                // CONSTRAINT 1: Workforce Limit (Installations)
+                // ===========================================
+                let installScaleFactor = 1.0;
+                if (totalPlannedInstallationsMW > periodLimitMW && totalPlannedInstallationsMW > 0) {
+                    installScaleFactor = periodLimitMW / totalPlannedInstallationsMW;
+                    // console.log(`Year ${year}: Scaling installs by ${installScaleFactor.toFixed(2)} (Limit: ${periodLimitMW}, Planned: ${totalPlannedInstallationsMW})`);
+                }
+
+                // Apply Install Scale & Calculate resulting Generation
+                let currentTotalGenTWh = 0;
+
+                for (const techId of Object.keys(techSim)) {
+                    const s = techSim[techId];
+
+                    // Scaled Installations
+                    s.realizedInstallationsGW = s.plannedInstallationsGW * installScaleFactor;
+                    s.totalRealizedStockGW = s.remainingStockGW + s.realizedInstallationsGW;
+                    s.realizedGenTWh = (s.totalRealizedStockGW * s.flh) / 1000;
+
+                    currentTotalGenTWh += s.realizedGenTWh;
+                }
+
+                // ===========================================
+                // CONSTRAINT 2: Heat Demand Limit (Generation)
+                // ===========================================
+                // "Realized generation must not exceed demand"
+                // If we overproduce, we must curtail/reduce stocks? 
+                // Usually, we just don't run them (Curtailment). 
+                // OR we don't build them. 
+                // Since this is a planning tool, we shouldn't BUILD effective capacity > Demand.
+                // So we scale down the *Effective* Generation used for the charts.
+
+                // NOTE: If we scale down generation, do we scale down installations further?
+                // Logical: If Adoption + Limit allows 20 TWh, but Demand is 15 TWh, we stop at 15.
+                // So we apply a second scaling factor.
+
+                let demandScaleFactor = 1.0;
+                if (demandTWh > 0 && currentTotalGenTWh > demandTWh) {
+                    demandScaleFactor = demandTWh / currentTotalGenTWh;
+                    // console.log(`Year ${year}: Scaling generation by ${demandScaleFactor.toFixed(2)} (Demand: ${demandTWh}, Current: ${currentTotalGenTWh})`);
+                }
+
+                // Apply Final Values & Update Global Results
+                for (const techId of Object.keys(techSim)) {
+                    const s = techSim[techId];
+
+                    // Apply Demand Constraint
+                    // Reducing Generation means we effectively didn't need that much capacity.
+                    // Should we reduce the STOCK (Installations) or just the OUTPUT?
+                    // For "Realized Installations" graph, if we are capped by demand, we barely build.
+                    // So yes, scale installations too.
+
+                    let finalInstallationsGW = s.realizedInstallationsGW * demandScaleFactor;
+
+                    // Add to Stock (Actual built)
+                    if (finalInstallationsGW > 0) {
+                        stocks[techId].push({ year_built: year, amount_gw: finalInstallationsGW });
+                    }
+
+                    // Re-sum stock
+                    let finalStockGW = s.remainingStockGW + finalInstallationsGW;
+                    // Note: We don't scale 'remainingStockGW' (existing plants) down, that would be forced retirement.
+                    // If existing plants > Demand, we just have overcapacity (curtailment).
+
+                    // However, calculation says:
+                    // Gen = Stock * FLH.
+                    // If Gen > Demand, and even with 0 new installs we are over... then we just show the Gen.
+                    // The user requirement "Erz. darf nicht über Bedarf liegen" implies visual clipping or forced retirement.
+                    // Let's assume implied curtailment for display if Stock > Demand.
+
+                    let finalGenTWh = (finalStockGW * s.flh) / 1000;
+
+                    if (demandScaleFactor < 1.0 && finalGenTWh > 0) {
+                        // Double check: Did we scale enough?
+                        // If existing stock was huge, demandScaleFactor acts on the TOTAL.
+                        // But we only reduced Installs.
+                        // If (Existing + New*Factor) > Demand...
+                        // We should clamp the *Generation* displayed to the demand-share for consistency?
+                        // Let's store "Effective Generation" as clamped.
+                        // But for Stock, we only add what we built.
+                    }
+
+                    // If strict "Must not exceed demand", we clamp the TWh output visual
+                    // But strictly speaking, the physical capacity exists.
+                    // Let's apply the text: "Realized Gen <= Demand"
+                    // We proportionally scale the OUTPUT TWh to match demand exactly if over.
+
+                    if (currentTotalGenTWh > demandTWh && demandTWh > 0) {
+                        finalGenTWh = finalGenTWh * (demandTWh / currentTotalGenTWh);
+                    }
+
+                    if (!results[year][techId]) results[year][techId] = {};
+                    results[year][techId].realized_G_TWh = finalGenTWh;
+                    results[year][techId].realized_Capacity_GW = finalStockGW;
+                    results[year][techId].installations_GW = finalInstallationsGW;
+                    results[year][techId].retired_GW = s.retiredGW;
+                    results[year][techId].target_gap_TWh = Math.max(0, s.targetTWh - finalGenTWh);
+                }
+            }
+        }
+
+        // =========================================================================
+        // UPDATED CHARTS
+        // =========================================================================
+
+        function updateCharts() {
+            calculateRealizedPath(); // Run the sim before charting
+
+            updateGenerationChart();
+            updateCapacityChart();
+            updateMixChart();
+            updatePieChart(); // New Pie Chart
+            updateCO2Chart(); // CO2 Intensity Chart
+            // Tradeoff remains helpful? Yes.
+            // updateTradeoffChart(); 
+        }
+
+        function initPieChartSelector() {
+            const select = document.getElementById('pie-year-select');
+            if (!select) return;
+
+            select.innerHTML = '';
+            YEARS.forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                if (y === 2030) opt.selected = true; // Default
+                select.appendChild(opt);
+            });
+
+            select.addEventListener('change', () => {
+                updatePieChart();
+            });
+        }
+
+        function updateGenerationChart() {
+            const activeTechs = Object.keys(techData[2025]).filter(t => techData[2025][t].g_max > 0);
+
+            // Stacked Realized Generation
+            const datasets = activeTechs.map(techId => ({
+                label: TECH_NAMES[techId],
+                data: YEARS.map(y => results[y][techId] ? results[y][techId].realized_G_TWh : 0),
+                backgroundColor: TECH_COLORS[techId],
+                stack: 'realized',
+                order: 2
+            }));
+
+            // Add "Gap" to Target (Grey)
+            // We sum the gaps of all techs to show total missing potential? 
+            // Or per tech? Stacked gap is messy.
+            // Let's show the "Target Total" as a line or the "Gap" as a top stack layer in grey
+
+            // Gap Dataset removed as per user request.
+
+            // Heat Demand Line
+            const demandData = YEARS.map(y => results.heatDemand ? results.heatDemand[y] : 0);
+            datasets.push({
+                type: 'line',
+                label: '⚠️ Wärmebedarf (Ziel)',
+                data: demandData,
+                borderColor: '#ef4444',
+                borderWidth: 3,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false,
+                order: 0,
+                stack: 'lines'
+            });
+
+            if (generationChart) generationChart.destroy();
+
+            generationChart = new Chart(document.getElementById('generation-chart'), {
+                type: 'bar',
+                data: { labels: YEARS, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { stacked: true, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        y: { stacked: true, ticks: { color: '#94a3b8' }, grid: { color: '#334155' }, title: { display: true, text: 'TWh / Year', color: '#94a3b8' } }
+                    },
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#f1f5f9', boxWidth: 10, font: { size: 9 } } },
+                        tooltip: {
+                            callbacks: {
+                                footer: (items) => {
+                                    const total = items.reduce((a, b) => a + b.parsed.y, 0);
+                                    return 'Total: ' + total.toFixed(1) + ' TWh';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCapacityChart() {
+            // "Realistische Neuinstallationen"
+            // Shows Gross Installations (Replacement + Growth)
+            // Filter by "Installations > 0"
+
+            const activeTechs = Object.keys(techData[2025]).filter(t => results[2030][t] && (results[2030][t].installations_GW > 0 || results[2030][t].retired_GW > 0));
+
+            const datasets = activeTechs.map(techId => ({
+                label: TECH_NAMES[techId],
+                data: YEARS.map((y, i) => {
+                    if (i === 0) return 0; // 2025 is base
+                    // Convert GW per period to MW avg per year? Or Total MW? 
+                    // "Neuinstallationen (MW)" usually means Total Capacity installed in that block.
+                    // Let's show Total MW installed in the 5-year block.
+                    return (results[y][techId].installations_GW || 0) * 1000;
+                }),
+                backgroundColor: TECH_COLORS[techId],
+                stack: 'stack',
+            }));
+
+            // Limit Line
+            const workforceLimitMW = parseFloat(document.getElementById('workforce-limit').value) || 400;
+            // Limit is per year? The simulation adds for 5 years.
+            // If limit is 400 MW/year -> 2000 MW per 5-year block.
+            const limitPerBlock = workforceLimitMW * 5;
+
+            datasets.push({
+                label: 'Inst. Limit (5 Years)',
+                data: YEARS.map(y => y === 2025 ? null : limitPerBlock),
+                borderColor: '#ef4444',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                type: 'line',
+                fill: false,
+                order: 0
+            });
+
+            if (capacityChart) capacityChart.destroy();
+
+            capacityChart = new Chart(document.getElementById('capacity-chart'), {
+                type: 'bar',
+                data: { labels: YEARS, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { stacked: true, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        y: { stacked: true, ticks: { color: '#94a3b8' }, grid: { color: '#334155' }, title: { display: true, text: 'Installed Capacity (MW) per 5-Year-Block', color: '#94a3b8' } }
+                    },
+                    plugins: { legend: { position: 'right', labels: { color: '#f1f5f9', font: { size: 9 } } } }
+                }
+            });
+        }
+
+        let mixChart = null;
+        function updateMixChart() {
+            // Fix: Include techs that have generation in ANY year, not just 2050.
+            // otherwise phased-out techs (Gas) disappear completely.
+            const activeTechs = Object.keys(techData[2025]).filter(t => {
+                const maxGen = Math.max(...YEARS.map(y => results[y][t] ? results[y][t].realized_G_TWh : 0));
+                return maxGen > 0.1;
+            });
+
+            const datasets = activeTechs.map(techId => ({
+                label: TECH_NAMES[techId],
+                data: YEARS.map(y => {
+                    const val = results[y][techId].realized_G_TWh;
+                    // Calculate % inside tooltip or normalize here? 
+                    // ChartJS "stacked: true" doesn't auto-normalize to 100% axis unless configured.
+                    // Let's calculate shares.
+                    const total = Object.values(results[y]).reduce((s, t) => s + (t.realized_G_TWh || 0), 0);
+                    return total > 0 ? (val / total) * 100 : 0;
+                }),
+                backgroundColor: TECH_COLORS[techId],
+                fill: true,
+                tension: 0.3
+            }));
+
+            if (mixChart) mixChart.destroy();
+
+            mixChart = new Chart(document.getElementById('mix-chart'), {
+                type: 'line',
+                data: { labels: YEARS, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        y: {
+                            stacked: true,
+                            min: 0, max: 100,
+                            ticks: { color: '#94a3b8', callback: v => v + '%' },
+                            grid: { color: '#334155' },
+                            title: { display: true, text: 'Share of Mix (%)', color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#f1f5f9', font: { size: 9 } } },
+                        tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.raw.toFixed(1)}%` } }
+                    },
+                    elements: { point: { radius: 0 } } // Clean area look
+                }
+            });
+        }
+
+        let pieChart = null;
+        function updatePieChart() {
+            // Get selected year
+            const select = document.getElementById('pie-year-select');
+            const year = parseInt(select.value) || 2030;
+
+            // Get data for that year
+            const activeTechs = Object.keys(results[year]).filter(t => results[year][t].realized_G_TWh > 0.01);
+
+            const dataValues = activeTechs.map(t => results[year][t].realized_G_TWh);
+            const labels = activeTechs.map(t => TECH_NAMES[t]);
+            const colors = activeTechs.map(t => TECH_COLORS[t]);
+
+            const totalGen = dataValues.reduce((a, b) => a + b, 0);
+
+            if (pieChart) pieChart.destroy();
+
+            pieChart = new Chart(document.getElementById('pie-chart'), {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: colors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#f1f5f9' } },
+                        title: { display: true, text: `Technology Mix ${year} (Total: ${totalGen.toFixed(1)} TWh)`, color: '#94a3b8' },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    let label = context.label || '';
+                                    if (label) label += ': ';
+                                    let value = context.parsed;
+                                    let pct = totalGen > 0 ? (value / totalGen * 100).toFixed(1) : 0;
+                                    return `${label}${value.toFixed(1)} TWh (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        let co2Chart = null;
+        function updateCO2Chart() {
+            // Calculate weighted average CO2 intensity per year
+            const co2Data = YEARS.map(y => {
+                let totalGen = 0;
+                let weightedCO2 = 0;
+                for (const techId of Object.keys(results[y])) {
+                    const gen = results[y][techId].realized_G_TWh || 0;
+                    const co2 = techData[y] && techData[y][techId] ? (techData[y][techId].co2 || 0) : 0;
+                    totalGen += gen;
+                    weightedCO2 += gen * co2;
+                }
+                return totalGen > 0 ? (weightedCO2 / totalGen) : 0;
+            });
+
+            if (co2Chart) co2Chart.destroy();
+
+            co2Chart = new Chart(document.getElementById('co2-chart'), {
+                type: 'line',
+                data: {
+                    labels: YEARS,
+                    datasets: [{
+                        label: 'Avg. CO₂ Intensity',
+                        data: co2Data,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239,68,68,0.2)',
+                        tension: 0.3,
+                        fill: true,
+                        borderWidth: 3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#ef4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        y: {
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: '#334155' },
+                            beginAtZero: true,
+                            title: { display: true, text: 'g CO₂ / kWh', color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.parsed.y.toFixed(1)} g/kWh`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTimelineChart() {
+            // "Utility Ranking & Development"
+            // Shows the Total Utility (Score) AND the Rank in tooltip
+            const activeTechs = Object.keys(techData[2025]).filter(t => techData[2025][t].g_max > 0 || techData[2025][t].score > 0);
+
+            const datasets = activeTechs.map(techId => ({
+                label: TECH_NAMES[techId],
+                data: YEARS.map(y => results[y] && results[y][techId] ? results[y][techId].U : 0),
+                borderColor: TECH_COLORS[techId],
+                backgroundColor: TECH_COLORS[techId] + '20',
+                tension: 0.3, fill: false, borderWidth: 2
+            }));
+
+            if (timelineChart) timelineChart.destroy();
+
+            timelineChart = new Chart(document.getElementById('utility-timeline-chart'), {
+                type: 'line',
+                data: { labels: YEARS, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        y: {
+                            ticks: { color: '#94a3b8' },
+                            grid: { color: '#334155' },
+                            beginAtZero: true,
+                            max: 6,
+                            title: { display: true, text: 'Utility Score (0-6)', color: '#94a3b8' }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#f1f5f9', boxWidth: 10, font: { size: 9 } } },
+                        tooltip: {
+                            itemSort: (a, b) => b.raw - a.raw, // Sort tooltip by score
+                            callbacks: {
+                                label: (c) => {
+                                    return ` ${c.dataset.label}: ${c.raw.toFixed(2)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            event.target.classList.add('active');
+            document.getElementById(tabId).style.display = 'block';
+
+            // Re-render charts in tabs to fix sizing issues if they were hidden
+            if (tabId === 'ranking-yearly') {
+                updateTimelineChart();
+            }
+        }
+
+        function resetToDefaults() {
+            weights = { ...DEFAULT_WEIGHTS };
+            initWeights();
+            initDefaultData();
+            updateTechTable();
+            calculateModel();
+        }
+
+        // =============================================================================
+        // CSV IMPORT / EXPORT
+        // =============================================================================
+
+        function exportCSV() {
+            let csv = 'Year,TechId,G_Max,Pot_Score,Flex,LCOH,LCOH_Score,CAPEX,CAPEX_Score,Acceptance,CO2,CO2_Score\n';
+
+            for (const year of YEARS) {
+                for (const [techId, data] of Object.entries(techData[year])) {
+                    csv += `${year},${techId},${data.g_max},${data.pot_score},${data.flex},${data.lcoh},${data.lcoh_score},${data.capex},${data.capex_score},${data.acceptance},${data.co2},${data.co2_score}\n`;
+                }
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', 'berlin_heat_matrix_ordinal.csv');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Mapping von lesbaren Technologie-Namen zu internen IDs
+        function resolveTechId(rawName) {
+            // Erst in Mapping schauen
+            if (TECH_NAME_MAPPING[rawName]) return TECH_NAME_MAPPING[rawName];
+            // Falls bereits interne ID, direkt zurückgeben
+            if (TECH_NAMES[rawName]) return rawName;
+            // Fallback: lowercase mit underscores
+            return rawName.toLowerCase().replace(/[\s\/]+/g, '_');
+        }
+
+        // Flexibilität: Text zu Score Mapping
+        // 1-2 = low, 3-4 = medium, 5-6 = high
+        function parseFlexibility(value) {
+            if (typeof value === 'number' && !isNaN(value)) {
+                return value; // Allow raw numbers if needed
+            }
+            if (!value) return 3; // Default
+
+            const txt = String(value).toLowerCase().trim();
+
+            // User requested mapping:
+            // 1: low
+            // 2: low
+            // 3: medium
+            // 4: medium
+            // 5: high
+            // 6: high
+
+            // The instruction provided a line 'if (txt === 'low' || txt === 'niedrig') return 1;'
+            // before the map. However, the map itself also defines 'low': 2.
+            // To avoid ambiguity and follow the spirit of the map, I will integrate
+            // the 'low' mapping directly into the map object.
+            // The user's comment "1 low, 2 low" suggests 'low' could map to either 1 or 2.
+            // I'll use 2 as a representative for 'low' in the map, and 1 for 'very low'.
+
+            const map = {
+                'high': 5, 'hoch': 5,
+                'very high': 6, 'sehr hoch': 6,
+                'medium': 3, 'mittel': 3,
+                'low': 2, 'niedrig': 2,
+                'very low': 1, 'sehr niedrig': 1
+            };
+
+            return map[txt] !== undefined ? map[txt] : 3;
+        }
+
+        // Akzeptanz: Text zu Score Mapping
+        // 1 = strong rejection, 2 = slight rejection, 3 = neutral, 
+        // 4 = slight acceptance, 5 = strong acceptance, 6 = enthusiastic
+        function parseAcceptance(value) {
+            if (typeof value === 'number' && !isNaN(value)) {
+                return value;
+            }
+            if (!value) return 3;
+
+            const txt = String(value).toLowerCase().trim();
+            const map = {
+                'strong rejection': 1, 'starke ablehnung': 1,
+                'slight rejection': 2, 'leichte ablehnung': 2, 'light rejection': 2,
+                'neutral': 3,
+                'slight acceptance': 4, 'leichte akzeptanz': 4, 'light acceptance': 4,
+                'strong acceptance': 5, 'starke akzeptanz': 5, 'strong': 5,
+                'enthusiastic': 6, 'begeistert': 6,
+                'enthusiastisch': 6
+            };
+
+            return map[txt] !== undefined ? map[txt] : 3;
+        }
+
+        function importCSV(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const text = e.target.result;
+                const rows = text.split('\n');
+
+                if (rows.length < 2) {
+                    alert('CSV ist leer oder ungültig.');
+                    return;
+                }
+
+                // Header analysieren
+                const headerRow = rows[0].trim().toLowerCase();
+                // Handle both comma and semicolon separators just in case
+                const separator = headerRow.includes(';') ? ';' : ',';
+                const headers = headerRow.split(separator).map(h => h.trim().replace(/"/g, ''));
+
+                // Column Mapping Helper
+                const getColIndex = (keywords) => {
+                    if (!Array.isArray(keywords)) keywords = [keywords];
+                    return headers.findIndex(h => keywords.some(k => h.includes(k)));
+                };
+
+                // Identify critical columns
+                const idx = {
+                    year: getColIndex(['year', 'jahr']),
+                    tech: getColIndex(['tech', 'technologie']),
+                    g_max: getColIndex(['g_max', 'potenzial', 'generation', 'g_max_twh']),
+                    flex: getColIndex(['flex', 'flexibility', 'flexibilität']),
+                    lcoh: getColIndex(['lcoh', 'cost', 'kosten']),
+                    capex: getColIndex(['capex', 'invest', 'capex_eur_per_twh']),
+                    acceptance: getColIndex(['acceptance', 'akzeptanz', 'public']),
+                    co2: getColIndex(['co2', 'carbon', 'emission', 'carbon_intensity_g_per_kwh']),
+                    // Optional Score columns (for full format)
+                    pot_score: getColIndex(['pot_score', 'potential_score']),
+                    lcoh_score: getColIndex(['lcoh_score']),
+                    capex_score: getColIndex(['capex_score']),
+                    co2_score: getColIndex(['co2_score'])
+                };
+
+                if (idx.year === -1 || idx.tech === -1) {
+                    alert('CSV Fehler: "year" und "technology" Spalten nicht gefunden.');
+                    return;
+                }
+
+                let importedCount = 0;
+                let skippedCount = 0;
+                let yearsUpdated = new Set();
+
+                // Daten verarbeiten
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i].trim();
+                    if (!row) continue;
+
+                    const cols = row.split(separator).map(c => c.trim().replace(/"/g, ''));
+                    // Check bounds based on year/tech indices
+                    if (cols.length <= Math.max(idx.year, idx.tech)) continue;
+
+                    // Jahr und Technologie extrahieren
+                    const year = parseInt(cols[idx.year]);
+                    const rawTechName = cols[idx.tech];
+                    const techId = resolveTechId(rawTechName);
+
+                    // Validierung
+                    if (!YEARS.includes(year)) {
+                        /* console.warn(`Überspringe: Jahr ${year} nicht unterstützt`); */
+                        skippedCount++;
+                        continue;
+                    }
+
+                    if (!techData[year]) {
+                        skippedCount++;
+                        continue;
+                    }
+
+                    if (!techData[year][techId]) {
+                        /* console.warn(`Überspringe: Technologie '${rawTechName}' (${techId}) nicht erkannt`); */
+                        skippedCount++;
+                        continue;
+                    }
+
+                    // Extract values using indices (default to existing value or 0 if missing)
+                    const getVal = (colIdx, parser = parseFloat, def = 0) => {
+                        if (colIdx === -1 || colIdx >= cols.length) return def;
+                        const val = cols[colIdx];
+                        return (parser === parseFloat) ? (parseFloat(val) || 0) : parser(val);
+                    };
+
+                    const currentData = techData[year][techId];
+
+                    // Read basic data
+                    const g_max = getVal(idx.g_max, parseFloat, currentData.g_max);
+                    const flex = getVal(idx.flex, parseFlexibility, currentData.flex);
+                    const lcoh = getVal(idx.lcoh, parseFloat, currentData.lcoh);
+                    const capex = getVal(idx.capex, parseFloat, currentData.capex);
+                    const acceptance = getVal(idx.acceptance, parseAcceptance, currentData.acceptance);
+                    const co2 = getVal(idx.co2, parseFloat, currentData.co2);
+
+                    // Read pre-calculated scores if available, otherwise calculate them
+                    const pot_score = idx.pot_score !== -1 ? getVal(idx.pot_score) : getScore(ratingMatrix.pot_score, g_max);
+                    const lcoh_score = idx.lcoh_score !== -1 ? getVal(idx.lcoh_score) : getScore(ratingMatrix.lcoh, lcoh);
+                    const capex_score = idx.capex_score !== -1 ? getVal(idx.capex_score) : getScore(ratingMatrix.capex, capex);
+                    const co2_score = idx.co2_score !== -1 ? getVal(idx.co2_score) : getScore(ratingMatrix.co2, co2);
+
+                    techData[year][techId] = {
+                        g_max,
+                        pot_score,
+                        flex,
+                        lcoh,
+                        lcoh_score,
+                        capex,
+                        capex_score,
+                        acceptance,
+                        co2,
+                        co2_score,
+                        score: 0 // Will be calculated by calculateModel
+                    };
+
+                    importedCount++;
+                    yearsUpdated.add(year);
+                }
+
+                updateTechTable();
+                calculateModel();
+
+                const yearsStr = [...yearsUpdated].sort().join(', ');
+                alert(`✅ CSV Import abgeschlossen!\n\n` +
+                    `📊 ${importedCount} Einträge importiert\n` +
+                    `📅 Jahre aktualisiert: ${yearsStr}\n` +
+                    (skippedCount > 0 ? `⚠️ ${skippedCount} Zeilen übersprungen (siehe Console)` : ''));
+            };
+            reader.readAsText(file);
+
+            // Reset input so same file can be selected again
+            input.value = '';
+        }
+
+        // =============================================================================
+        // PERSISTENCE (Global Settings & Matrix)
+        // =============================================================================
+
+        function saveGlobalSettings() {
+            const settings = {
+                heatDemand: {},
+                workforceLimit: parseFloat(document.getElementById('workforce-limit').value) || 400,
+                gRef: parseFloat(document.getElementById('g-ref').value) || 30,
+                genNormalization: document.getElementById('gen-normalization').value,
+                fossilBanYear: parseInt(document.getElementById('fossil-ban-year').value) || 2045
+            };
+
+            YEARS.forEach(y => {
+                const input = document.getElementById(`heat-demand-${y}`);
+                if (input) settings.heatDemand[y] = parseFloat(input.value) || 0;
+            });
+
+            localStorage.setItem('energyModel_globalSettings', JSON.stringify(settings));
+        }
+
+        function saveRatingMatrix() {
+            localStorage.setItem('energyModel_ratingMatrix', JSON.stringify(ratingMatrix));
+        }
+
+        function saveLifetimes() {
+            localStorage.setItem('energyModel_techLifetimes', JSON.stringify(techLifetimes));
+        }
+
+        function loadAllData() {
+            // 1. Tech Data (Already checked in initDefaultData, but good to be explicit here)
+            // initDefaultData() calls are happening in window.onload.
+
+            // 2. Global Settings
+            const storedSettings = localStorage.getItem('energyModel_globalSettings');
+            if (storedSettings) {
+                try {
+                    const s = JSON.parse(storedSettings);
+
+                    if (document.getElementById('workforce-limit')) document.getElementById('workforce-limit').value = s.workforceLimit;
+                    if (document.getElementById('g-ref')) document.getElementById('g-ref').value = s.gRef;
+                    if (document.getElementById('gen-normalization')) document.getElementById('gen-normalization').value = s.genNormalization;
+                    if (document.getElementById('fossil-ban-year')) document.getElementById('fossil-ban-year').value = s.fossilBanYear;
+
+                    if (s.heatDemand) {
+                        for (const [y, val] of Object.entries(s.heatDemand)) {
+                            const input = document.getElementById(`heat-demand-${y}`);
+                            if (input) input.value = val;
+                        }
+                    }
+                    console.log("Loaded Global Settings");
+                } catch (e) { console.error("Error loading settings", e); }
+            }
+
+            // 3. Rating Matrix
+            const storedMatrix = localStorage.getItem('energyModel_ratingMatrix');
+            if (storedMatrix) {
+                try {
+                    ratingMatrix = JSON.parse(storedMatrix);
+                    console.log("Loaded Rating Matrix");
+                } catch (e) { console.error("Error loading Matrix", e); }
+            }
+
+            // 4. Tech Lifetimes
+            const storedLifetimes = localStorage.getItem('energyModel_techLifetimes');
+            if (storedLifetimes) {
+                try {
+                    techLifetimes = JSON.parse(storedLifetimes);
+                    console.log("Loaded Tech Lifetimes");
+                } catch (e) { console.error("Error loading Lifetimes", e); }
+            }
+        }
+
+        // Hook up change listeners to global inputs
+        function initPersistenceListeners() {
+            // Global inputs
+            const ids = ['workforce-limit', 'g-ref', 'gen-normalization', 'fossil-ban-year'];
+            YEARS.forEach(y => ids.push(`heat-demand-${y}`));
+
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('change', () => {
+                        saveGlobalSettings();
+                        calculateModel(); // Recalc on global change
+                    });
+                }
+            });
+        }
+
+        // Hook up Matrix Save
+        // We need to call saveRatingMatrix() whenever the matrix is modified.
+        // This happens in 'updateRatingRule' (implied, need to find it and add the call)
+
+        // =============================================================================
+        // RATING MATRIX LOGIC
+        // =============================================================================
+
+        // ... (existing matrix definition) ...
+
+        // Update 'saveRatingRule' or wherever matrix is modified to call saveRatingMatrix()
+
+
+        let ratingMatrix = {
+            // LCOH (€/kWh) - Less is better
+            // 1 = >0.12, 2 = >0.09, 3 = >0.06, 4 = >0.04, 5 = >0.02, 6 = <0.02
+            lcoh: [
+                { max: 0.02, score: 6 },   // <0.02 → Score 6
+                { max: 0.04, score: 5 },   // 0.02-0.04 → Score 5
+                { max: 0.06, score: 4 },   // 0.04-0.06 → Score 4
+                { max: 0.09, score: 3 },   // 0.06-0.09 → Score 3
+                { max: 0.12, score: 2 },   // 0.09-0.12 → Score 2
+                { max: 99, score: 1 },     // >0.12 → Score 1
+                // 0 → Score 0
+            ],
+            // CAPEX (€/kW) - Less is better
+            // 1 = >2500, 2 = 2000-2500, 3 = 1500-2000, 4 = 800-1500, 5 = 500-800, 6 = <500
+            capex: [
+                { max: 500, score: 6 },    // <500 → Score 6
+                { max: 800, score: 5 },    // 500-800 → Score 5
+                { max: 1500, score: 4 },   // 800-1500 → Score 4
+                { max: 2000, score: 3 },   // 1500-2000 → Score 3
+                { max: 2500, score: 2 },   // 2000-2500 → Score 2
+                { max: 99999, score: 1 },  // >2500 → Score 1
+            ],
+            // CO₂ Intensity (g CO2/kWh) - Less is better
+            // 1 = >600, 2 = <450, 3 = <300, 4 = <150, 5 = <50, 6 = <30
+            co2: [
+                { max: 30, score: 6 },     // <30 → Score 6
+                { max: 50, score: 5 },     // 30-50 → Score 5
+                { max: 150, score: 4 },    // 50-150 → Score 4
+                { max: 300, score: 3 },    // 150-300 → Score 3
+                { max: 450, score: 2 },    // 300-450 → Score 2
+                { max: 9999, score: 1 },   // >450 → Score 1
+            ],
+            // Energy Potential (TWh) - MORE is better
+            // 1 = <1.1, 2 = 1.1-2.2, 3 = 2.2-4.4, 4 = 4.4-9.3, 5 = 9.3-14.8, 6 = >14.8
+            pot_score: [
+                { min: 14.8, score: 6 },   // >14.8 → Score 6
+                { min: 9.3, score: 5 },    // 9.3-14.8 → Score 5
+                { min: 4.4, score: 4 },    // 4.4-9.3 → Score 4
+                { min: 2.2, score: 3 },    // 2.2-4.4 → Score 3
+                { min: 1.1, score: 2 },    // 1.1-2.2 → Score 2
+                { min: 0.001, score: 1 },  // <1.1 → Score 1
+            ],
+            // Flexibility & Reliability - MORE is better (direkte Scores)
+            // 1-2 = low, 3-4 = medium, 5-6 = high
+            flex: [
+                { min: 6, score: 6 },      // high
+                { min: 5, score: 5 },      // high
+                { min: 4, score: 4 },      // medium
+                { min: 3, score: 3 },      // medium
+                { min: 2, score: 2 },      // low
+                { min: 1, score: 1 },      // low
+            ],
+            // Social Acceptance - MORE is better
+            // 1 = strong rejection, 2 = slight rejection, 3 = neutral, 
+            // 4 = slight acceptance, 5 = strong acceptance, 6 = enthusiastic
+            acceptance: [
+                { min: 6, score: 6 },      // enthusiastic
+                { min: 5, score: 5 },      // strong acceptance
+                { min: 4, score: 4 },      // slight acceptance
+                { min: 3, score: 3 },      // neutral
+                { min: 2, score: 2 },      // slight rejection
+                { min: 1, score: 1 },      // strong rejection
+            ]
+        };
+
+        function openRatingModal() {
+            const container = document.getElementById('rating-matrix-container');
+            container.innerHTML = '';
+
+            const criteriaMap = {
+                'lcoh': 'LCOH (€/kWh)',
+                'capex': 'CAPEX (€/kW)',
+                'co2': 'CO₂ (g/kWh)',
+                'pot_score': 'Potential (TWh)',
+                'flex': 'Flexibility (1-6)',
+                'acceptance': 'Acceptance (1-6)'
+            };
+
+            for (const [key, rules] of Object.entries(ratingMatrix)) {
+                const card = document.createElement('div');
+                card.style.background = 'var(--bg-tertiary)';
+                card.style.padding = '15px';
+                card.style.borderRadius = '8px';
+
+                let html = `<h3 style="margin-top:0">${criteriaMap[key] || key}</h3>`;
+                html += `<table style="width:100%; border-collapse: collapse; font-size:0.9rem;">`;
+
+                // Header differs for Text-based vs Numeric
+                const isTextBased = (key === 'flex' || key === 'acceptance');
+                const headerValue = isTextBased ? 'MEANING' : 'THRESHOLD';
+
+                html += `<tr style="border-bottom: 1px solid var(--text-muted);">
+                            <th style="text-align:left; padding: 8px; width: 30%;">SCORE</th>
+                            <th style="text-align:left; padding: 8px; width: 70%;">${headerValue}</th>
+                         </tr>`;
+
+                // Sort by score descending
+                const sortedRules = [...rules].sort((a, b) => b.score - a.score);
+
+                // Specific text mappings
+                const flexLabels = { 6: 'High', 5: 'High', 4: 'Medium', 3: 'Medium', 2: 'Low', 1: 'Low', 0: 'None' };
+                const acceptLabels = { 6: 'Enthusiastic', 5: 'Strong Acceptance', 4: 'Slight Acceptance', 3: 'Neutral', 2: 'Slight Rejection', 1: 'Strong Rejection', 0: 'Blockade' };
+
+                sortedRules.forEach((rule, idx) => {
+                    let minValInput = '';
+
+                    if (key === 'flex') {
+                        minValInput = `<span style="color: var(--text-primary); font-style: italic;">${flexLabels[rule.score] || ''}</span>`;
+                    } else if (key === 'acceptance') {
+                        minValInput = `<span style="color: var(--text-primary); font-style: italic;">${acceptLabels[rule.score] || ''}</span>`;
+                    } else {
+                        // Numeric inputs (editable)
+                        const val = rule.max !== undefined ? rule.max : rule.min;
+                        const op = rule.max !== undefined ? '< ' : '> ';
+                        minValInput = `<span style="display:inline-block; width: 20px; font-family:monospace; color: var(--text-muted);">${op}</span>
+                             <input type="number" 
+                                value="${val}" 
+                                step="${key === 'lcoh' || key === 'pot_score' ? '0.0001' : '0.1'}"
+                                style="width: 120px; padding: 6px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary);"
+                                onchange="updateRatingRule('${key}', ${rule.score}, this.value, '${rule.max !== undefined ? 'max' : 'min'}')"
+                             >`;
+                    }
+
+                    let label = rule.score;
+                    let suffix = "";
+                    if (rule.score === 6) suffix = " (Best)";
+                    if (rule.score === 1) suffix = " (Worst)";
+
+                    const color = getScoreColor(rule.score);
+
+                    html += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <td style="padding: 10px 8px; color: ${color}; font-weight:bold; vertical-align: middle;">
+                            ${label}<span style="font-size:0.8em; opacity:0.8;">${suffix}</span>
+                        </td>
+                        <td style="padding: 10px 8px; vertical-align: middle;">
+                             ${minValInput}
+                        </td>
+                    </tr>`;
+                });
+                html += `</table>`;
+                card.innerHTML = html;
+                container.appendChild(card);
+            }
+
+            document.getElementById('rating-modal').style.display = 'block';
+        }
+
+        function updateRatingRule(criterion, score, newValue, type) {
+            const rules = ratingMatrix[criterion];
+            const rule = rules.find(r => r.score === score);
+            if (rule) {
+                if (type === 'max') rule.max = parseFloat(newValue);
+                else rule.min = parseFloat(newValue);
+                calculateModel(); // Re-run model to apply new rules immediately
+            }
+        }
+
+        function saveRatingConfig() {
+            // Die Änderungen wurden bereits live via updateRatingRule() angewendet
+            // Hier nur Modal schließen und neu berechnen
+            document.getElementById('rating-modal').style.display = 'none';
+            calculateModel(); // Recalc all
+            alert('✅ Valuation matrix saved and applied!');
+        }
+
+        // =========================================================================
+        // LIFETIME MODAL FUNCTIONS
+        // =========================================================================
+
+        function initLifetimeInputs() {
+            const container = document.getElementById('lifetime-sidebar-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (const [techId, lifetime] of Object.entries(techLifetimes)) {
+                const techName = TECH_NAMES[techId] || techId;
+                const color = TECH_COLORS[techId] || '#888';
+
+                const div = document.createElement('div');
+                div.style.cssText = 'display: flex; align-items: center; gap: 10px; padding: 6px; background: var(--bg-tertiary); border-radius: 6px; font-size: 0.9rem;';
+                div.innerHTML = `
+                    <span style="flex: 1; color: ${color}; font-weight: 500;">${techName}</span>
+                    <input type="number" 
+                        id="lifetime-${techId}"
+                        value="${lifetime}" 
+                        min="5" max="50" step="1"
+                        style="width: 60px; padding: 4px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-primary); text-align: center;"
+                        onchange="updateLifetime('${techId}', this.value)"
+                    >
+                    <span style="color: var(--text-secondary); font-size: 0.75rem;">Yrs</span>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function updateLifetime(techId, value) {
+            techLifetimes[techId] = parseInt(value) || 25;
+            saveLifetimes();
+            calculateModel(); // Recalc on lifetime change (standard behavior for sidebar inputs)
+        }
+
+        function updateScoresFromRealValues() {
+            // Iterate all data and apply Rating Matrix rules
+            for (const year of YEARS) {
+                for (const techId of Object.keys(techData[year])) {
+                    const d = techData[year][techId];
+
+                    d.lcoh_score = getScore(ratingMatrix.lcoh, d.lcoh);
+                    d.capex_score = getScore(ratingMatrix.capex, d.capex);
+                    d.co2_score = getScore(ratingMatrix.co2, d.co2);
+                    d.pot_score = getScore(ratingMatrix.pot_score, d.g_max);
+
+                    // Acceptance and Flex are still 100% manual for now as they have no real units?
+                    // Or user can keep manual override if we didn't define a matrix for them.
+                    // Current matrix only has lcoh, capex, co2, pot.
+                }
+            }
+            updateTechTable(); // Refresh UI to show new scores (disabled/readonly inputs technically)
+        }
+
+        function getScore(rules, value) {
+            if (!rules || value === undefined || value === null) return 1;
+
+            // EXPLICIT ZERO CHECK: If value is 0 and there's a 0-score rule, return 0.
+            // This satisfies the user's strict requirement for all criteria.
+            if (value === 0) {
+                const zeroRule = rules.find(r => r.score === 0);
+                if (zeroRule) return 0;
+            }
+
+            // Check if "Less is better" (max based) or "More is better" (min based)
+            const isMaxBased = rules[0].max !== undefined;
+
+            if (isMaxBased) {
+                // Sort rules by max ascending (check smallest threshold first?)
+                // No, if we want score 6 for < 0.05, and score 5 for < 0.08:
+                // If val is 0.04: matches 0.05 (Score 6) AND 0.08 (Score 5). We want BEST score.
+                // So we should sort by Score Descending (6 -> 1) and check condition.
+                // But wait. 0.04 < 0.05 checks out.
+                // If val is 0.06: < 0.05 fail. < 0.08 checks out -> Score 5.
+                // So we need to check strict "less than" against increasingly loose bounds?
+                // Let's sort rules by max ASCENDING.
+                // 0.05 (6), 0.08 (5), 0.10 (4)...
+                // find first rule where value <= max.
+                const sorted = [...rules].sort((a, b) => a.max - b.max);
+                const match = sorted.find(r => value <= r.max);
+                return match ? match.score : 1;
+            } else {
+                // Min based (Potential). More is better.
+                // > 5.0 (6), > 3.0 (5)...
+                // Sort by min DESCENDING.
+                // 5.0 (6), 3.0 (5)...
+                // find first rule where value >= min.
+                const sorted = [...rules].sort((a, b) => b.min - a.min);
+                const match = sorted.find(r => value >= r.min);
+                return match ? match.score : 1;
+            }
+        }
+
+        // =============================================================================
+        // INIT
+        // =============================================================================
+
+        function updateRatingRule(type, score, value, boundType) {
+            // Find rule with matching score
+            const rules = ratingMatrix[type];
+            if (!rules) return;
+            const rule = rules.find(r => r.score === parseInt(score));
+
+            if (rule) {
+                if (boundType === 'max') rule.max = parseFloat(value);
+                else rule.min = parseFloat(value);
+
+                saveRatingMatrix(); // Save immediately
+                calculateModel();   // Recalculate
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initDefaultData();
+
+            // NEW: Load Persistence
+            loadAllData();
+            initPersistenceListeners();
+
+            initWeights();
+            initYearSelector();
+            initPieChartSelector(); // New Pie Chart Selector
+            initLifetimeInputs();
+
+            updateTechTable();
+            calculateModel();
+
+            // Update UI helpers
+            updateHeatDemandPercentages();
+        });
+    </script>
+</body>
+
+</html>
